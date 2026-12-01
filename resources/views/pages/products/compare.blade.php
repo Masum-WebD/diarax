@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Compare Medical Equipment Models | DIXION Medical Systems')
+@section('title', 'Compare Medical Equipment Models | DIARAX')
 
 @section('content')
 <!-- Header -->
@@ -12,7 +12,7 @@
                 Side-by-Side Equipment Comparison
             </h1>
             <p class="text-slate-300 text-sm mt-2">
-                Evaluate technical parameters, clinical features, and hospital department compatibility across DIXION medical devices.
+                Evaluate technical parameters, clinical features, and hospital department compatibility across DIARAX medical devices.
             </p>
         </div>
     </div>

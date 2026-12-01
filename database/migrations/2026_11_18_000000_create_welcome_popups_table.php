@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::create('welcome_popups', function (Blueprint $table) {
             $table->id();
-            $table->string('title')->default('Welcome to DIARAX Medical Systems');
+            $table->string('title')->default('Welcome to DIARAX');
             $table->string('badge')->nullable()->default('South Korea Precision Medical Technology');
             $table->text('message');
             $table->string('image')->nullable();

@@ -57,7 +57,6 @@
                     <img src="{{ asset('images/logo.png') }}" alt="DIARAX Logo" class="h-9 w-auto object-contain">
                     <div class="border-l border-slate-300 pl-3">
                         <h1 class="font-heading text-xl font-black text-slate-950 tracking-tight">DIARAX LTD.</h1>
-                        <p class="text-[10px] uppercase font-bold tracking-widest text-blue-700">South Korean Medical Precision Systems</p>
                         <p class="text-[11px] text-slate-500">288, Dapsimni-ro, Dongdaemun-gu, Seoul, Korea.</p>
                         <p class="text-[10px] text-slate-400">Tel: +82-2-5382561 &bull; E-mail: info.diarax@gmail.com</p>
                     </div>
@@ -144,7 +143,7 @@
             <!-- Official Bottom Company Address -->
             <div class="pt-6 border-t-2 border-slate-900 flex flex-col sm:flex-row items-center justify-between text-[11px] text-slate-500 gap-4">
                 <div>
-                    <strong class="text-slate-900 text-xs">DIARAX LTD.</strong> &bull; South Korea Precision Medical Systems<br>
+                    <strong class="text-slate-900 text-xs">DIARAX LTD.</strong><br>
                     <span>288, Dapsimni-ro, Dongdaemun-gu, Seoul, Korea.</span><br>
                     <span>Telephone: +82-2-5382561 &bull; E-mail: info.diarax@gmail.com</span>
                 </div>

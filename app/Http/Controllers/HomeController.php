@@ -108,15 +108,46 @@ class HomeController extends Controller
     }
 
     /**
-     * Display News and Events page.
+     * Display News and Gallery page.
      */
-    public function news(): View
+    public function news(Request $request): View
     {
-        $news = NewsArticle::where('is_published', true)
-            ->orderBy('event_date', 'desc')
-            ->paginate(6);
+        $query = NewsArticle::where('is_published', true);
 
-        return view('pages.news', compact('news'));
+        if ($request->filled('category')) {
+            $query->where('category', $request->input('category'));
+        }
+
+        $news = $query->orderBy('event_date', 'desc')
+            ->orderBy('id', 'desc')
+            ->paginate(9)
+            ->withQueryString();
+
+        $categories = NewsArticle::where('is_published', true)
+            ->whereNotNull('category')
+            ->distinct()
+            ->pluck('category');
+
+        return view('pages.news', compact('news', 'categories'));
+    }
+
+    /**
+     * Display single News & Gallery detail page.
+     */
+    public function newsDetail(string $slug): View
+    {
+        $article = NewsArticle::where('slug', $slug)
+            ->where('is_published', true)
+            ->firstOrFail();
+
+        $relatedNews = NewsArticle::where('is_published', true)
+            ->where('id', '!=', $article->id)
+            ->orderBy('event_date', 'desc')
+            ->orderBy('id', 'desc')
+            ->take(3)
+            ->get();
+
+        return view('pages.news-detail', compact('article', 'relatedNews'));
     }
 
     /**

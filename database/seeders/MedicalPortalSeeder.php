@@ -545,7 +545,7 @@ class MedicalPortalSeeder extends Seeder
                 'event_date' => '2026-09-01',
                 'location' => 'Seoul, South Korea',
                 'summary' => 'Rigorous clinical safety and quality management audits completed with top international medical accreditation.',
-                'content' => "DIARAX Medical Systems continues to maintain the highest benchmarks of clinical safety, product traceability, and post-market surveillance. All core surgical, respiratory, and neonatal product portfolios have successfully achieved international ISO 13485 and CE compliance.",
+                'content' => "DIARAX continues to maintain the highest benchmarks of clinical safety, product traceability, and post-market surveillance. All core surgical, respiratory, and neonatal product portfolios have successfully achieved international ISO 13485 and CE compliance.",
                 'image' => 'https://images.unsplash.com/photo-1530497610245-94d3c16cda28?auto=format&fit=crop&w=800&q=80',
                 'is_published' => true,
             ]

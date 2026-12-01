@@ -43,7 +43,7 @@
                         name="title" 
                         value="{{ old('title', $popup->title) }}" 
                         required 
-                        placeholder="e.g. Welcome to DIARAX Medical Systems" 
+                        placeholder="e.g. Welcome to DIARAX" 
                         class="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-600 focus:outline-none bg-slate-50 font-medium"
                         oninput="updateLivePreview()"
                     >
@@ -171,7 +171,7 @@
 
                     <div class="p-4 space-y-3">
                         <h4 id="preview_title" class="font-heading text-sm font-bold text-slate-900 leading-snug">
-                            {{ $popup->title ?: 'Welcome to DIARAX Medical Systems' }}
+                            {{ $popup->title ?: 'Welcome to DIARAX' }}
                         </h4>
                         <p id="preview_msg" class="text-[11px] text-slate-600 leading-relaxed line-clamp-4">
                             {{ $popup->message ?: 'Welcome message will display here...' }}
@@ -200,7 +200,7 @@
         const btnText = document.getElementById('popup_btn_text_input').value;
 
         if (document.getElementById('preview_title')) {
-            document.getElementById('preview_title').textContent = title || 'Welcome to DIARAX Medical Systems';
+            document.getElementById('preview_title').textContent = title || 'Welcome to DIARAX';
         }
         if (document.getElementById('preview_badge')) {
             document.getElementById('preview_badge').textContent = badge || 'Precision Medical Tech';

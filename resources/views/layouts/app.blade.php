@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <title>@yield('title', 'DIARAX Medical Systems | South Korean Medical Technology & Hospital Solutions')</title>
-    <meta name="description" content="@yield('meta_description', 'DIARAX Medical Systems — Leading South Korean manufacturer of high-precision surgical tables, anesthesia workstations, ICU ventilators, patient monitors, and turnkey hospital equipping solutions.')">
+    <title>@yield('title', 'DIARAX | Medical Technology & Hospital Solutions')</title>
+    <meta name="description" content="@yield('meta_description', 'DIARAX — Leading manufacturer of surgical tables, anesthesia workstations, ICU ventilators, patient monitors, and turnkey hospital equipping solutions.')">
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -375,9 +375,6 @@
                 
                 <!-- Col 1: Brand Info -->
                 <div class="space-y-3">
-                    <div class="flex items-center space-x-2">
-                        <img src="{{ asset('images/logo.png') }}" alt="DIARAX Logo" class="h-6 w-auto object-contain">
-                    </div>
                     <div class="text-xs text-slate-600 leading-relaxed max-w-sm space-y-1">
                         <span class="font-bold text-slate-900 block">DIARAX LTD.</span>
                         <p class="text-[11px] text-slate-500 leading-relaxed">
@@ -432,11 +429,13 @@
             <!-- Bottom Copyright -->
             <div class="pt-6 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-3">
                 <p>&copy; {{ date('Y') }} DIARAX LTD. &bull; South Korea. All rights reserved.</p>
+                {{--
                 <div class="flex items-center space-x-3 text-slate-500">
                     <a href="{{ route('contact') }}" class="hover:text-blue-700 transition">Privacy Policy</a>
                     <span class="text-slate-300">&bull;</span>
                     <a href="{{ route('contact') }}" class="hover:text-blue-700 transition">Terms of Service</a>
                 </div>
+                --}}
             </div>
         </div>
     </footer>

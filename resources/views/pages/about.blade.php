@@ -1,27 +1,27 @@
 @extends('layouts.app')
 
-@section('title', 'About DIARAX | South Korean Medical Technology & Global Healthcare')
+@section('title', 'About DIARAX | Medical Technology & Global Healthcare')
 
 @section('content')
 <!-- Header (Clean White Theme with subtle border) -->
-<div class="bg-gradient-to-b from-slate-50 to-white text-slate-900 py-12 lg:py-16 border-b border-slate-200">
+<div class="bg-gradient-to-b from-slate-50 to-white text-slate-900 py-8 lg:py-10 border-b border-slate-200">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="max-w-3xl">
-            <span class="text-xs font-bold uppercase tracking-widest text-blue-700 bg-blue-100 px-3 py-1 rounded-full">SOUTH KOREA MEDICAL ENGINEERING</span>
-            <h1 class="font-heading text-3xl sm:text-4xl lg:text-5xl font-extrabold mt-3 text-slate-900 leading-tight">
-                About DIARAX Ltd. &bull; South Korea
+            <span class="text-xs font-bold uppercase tracking-widest text-blue-700 bg-blue-100 px-3 py-1 rounded-full">CORPORATE PROFILE</span>
+            <h1 class="font-heading text-3xl sm:text-4xl lg:text-5xl font-extrabold mt-2.5 text-slate-900 leading-tight">
+                About DIARAX Ltd.
             </h1>
-            <p class="text-slate-600 text-sm sm:text-base mt-3 leading-relaxed font-semibold">
-                About DIARAX.
-            </p>
         </div>
     </div>
 </div>
 
-<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-14">
     <!-- Story & Mission Grid -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center mb-16">
-        <div class="lg:col-span-6 space-y-4">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start mb-16">
+        <div class="lg:col-span-6 space-y-3">
+            <h2 class="font-heading text-xl font-bold text-slate-900">
+                About DIARAX.
+            </h2>
             <p class="text-slate-600 text-sm sm:text-base leading-relaxed">
                 Diarax is a South Korean manufacturer of medical equipment and an international trading company. It supplies medical technology and equipment worldwide. The Diarax brand encompasses a range of equipment, including items for surgery, anesthesia, intensive care, diagnostics, and medical furniture. Diarax looks forward to establishing cooperation with more distributors all over the world, and working together to create greater customer value.
             </p>
@@ -115,9 +115,9 @@
                 <div class="w-9 h-9 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold text-xs mb-3">
                     MFDS
                 </div>
-                <h4 class="font-heading font-bold text-slate-900 mb-1.5 text-sm">Korea MFDS Certified</h4>
+                <h4 class="font-heading font-bold text-slate-900 mb-1.5 text-sm">MFDS Certified</h4>
                 <p class="text-xs text-slate-600 leading-relaxed">
-                    Fully certified by the Ministry of Food and Drug Safety of South Korea for clinical grade hospital instruments.
+                    Fully certified by the Ministry of Food and Drug Safety (MFDS) for clinical grade hospital instruments.
                 </p>
             </div>
 

@@ -12,7 +12,7 @@
                 Downloads & Technical Literature
             </h1>
             <p class="text-slate-600 text-xs sm:text-sm mt-1.5 leading-relaxed">
-                Download official product datasheets, user operating manuals, technical specifications, and international ISO quality certificates from DIARAX Medical Systems.
+                Download official product datasheets, user operating manuals, technical specifications, and international ISO quality certificates from DIARAX.
             </p>
         </div>
     </div>

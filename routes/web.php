@@ -24,6 +24,7 @@ Route::get('/service-support', [HomeController::class, 'serviceSupport'])->name(
 Route::get('/downloads', [HomeController::class, 'downloads'])->name('downloads');
 Route::get('/news-events', [HomeController::class, 'news'])->name('news');
 Route::get('/news-gallery', [HomeController::class, 'news'])->name('news.gallery');
+Route::get('/news-gallery/{slug}', [HomeController::class, 'newsDetail'])->name('news.show');
 Route::get('/contact', [HomeController::class, 'contact'])->name('contact');
 Route::get('/contact-us', [HomeController::class, 'contact'])->name('contact.us');
 Route::get('/request-quote', [HomeController::class, 'quote'])->name('quote');
@@ -65,6 +66,12 @@ Route::prefix('admin')->name('admin.')->middleware('auth')->group(function () {
     // 4. Welcome Popup Module
     Route::get('/popup', [AdminController::class, 'popup'])->name('popup.index');
     Route::post('/popup', [AdminController::class, 'updatePopup'])->name('popup.update');
+
+    // 5. News & Gallery Module
+    Route::get('/news-gallery', [AdminController::class, 'newsGallery'])->name('news.index');
+    Route::post('/news-gallery', [AdminController::class, 'storeNewsArticle'])->name('news.store');
+    Route::put('/news-gallery/{id}', [AdminController::class, 'updateNewsArticle'])->name('news.update');
+    Route::delete('/news-gallery/{id}', [AdminController::class, 'destroyNewsArticle'])->name('news.destroy');
 
     // 5. Purchases Module
     Route::get('/purchases', [AdminController::class, 'purchases'])->name('purchases.index');

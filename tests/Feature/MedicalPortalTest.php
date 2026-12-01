@@ -17,7 +17,7 @@ class MedicalPortalTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertSee('DIARAX');
-        $response->assertSee('Medical Systems');
+        $response->assertDontSee('DIARAX Medical Systems');
         $response->assertSee('South Korea');
     }
 
@@ -281,6 +281,9 @@ class MedicalPortalTest extends TestCase
         $response->assertStatus(200);
         $response->assertSee('DIARAX LTD.');
         $response->assertDontSee('Quality & Compliance');
+        $response->assertDontSee('alt="DIARAX Logo"', false);
+        $response->assertDontSee('Privacy Policy');
+        $response->assertDontSee('Terms of Service');
     }
 
     public function test_product_detail_page_excludes_datasheet_compare_and_clinical_apps(): void
@@ -428,5 +431,86 @@ class MedicalPortalTest extends TestCase
         Product::where('model_code', 'HeartPulse 900')->delete();
         $subCat->delete();
         $parent->delete();
+    }
+
+    public function test_news_and_gallery_admin_crud_and_public_rendering(): void
+    {
+        $admin = User::first() ?? User::create([
+            'name' => 'Test Admin',
+            'email' => 'testadmin@diarax.com',
+            'password' => bcrypt('password'),
+        ]);
+
+        // Admin index loads
+        $adminIndex = $this->actingAs($admin)->get('/admin/news-gallery');
+        $adminIndex->assertStatus(200);
+        $adminIndex->assertSee('News, Exhibitions &amp; Gallery Management', false);
+
+        // Create news item
+        $storeResp = $this->actingAs($admin)->post('/admin/news-gallery', [
+            'title' => 'DIARAX MedTech Gallery Showcase 2026',
+            'category' => 'Gallery',
+            'event_date' => '2026-12-01',
+            'location' => 'Seoul Exhibition Center',
+            'summary' => 'Highlights from our surgical equipment showcase.',
+            'content' => 'Full gallery coverage and technical showcase details.',
+            'image_url' => 'https://images.unsplash.com/photo-1516549655169-df83a0774514?auto=format&fit=crop&w=800&q=80',
+            'is_published' => 1,
+        ]);
+        $storeResp->assertSessionHas('success');
+        $this->assertDatabaseHas('news_articles', ['title' => 'DIARAX MedTech Gallery Showcase 2026']);
+
+        $article = \App\Models\NewsArticle::where('title', 'DIARAX MedTech Gallery Showcase 2026')->first();
+        $this->assertNotNull($article);
+
+        // Public /news-gallery renders dynamic entry
+        $publicNews = $this->get('/news-gallery');
+        $publicNews->assertStatus(200);
+        $publicNews->assertSee('DIARAX MedTech Gallery Showcase 2026');
+        $publicNews->assertSee('Seoul Exhibition Center');
+
+        // Public detail page loads
+        $detailPage = $this->get('/news-gallery/' . $article->slug);
+        $detailPage->assertStatus(200);
+        $detailPage->assertSee('Full gallery coverage and technical showcase details.');
+
+        // Update item
+        $updateResp = $this->actingAs($admin)->put('/admin/news-gallery/' . $article->id, [
+            'title' => 'DIARAX MedTech Gallery Updated',
+            'category' => 'Exhibition',
+            'event_date' => '2026-12-05',
+            'location' => 'Busan Hall',
+            'summary' => 'Updated highlights.',
+            'content' => 'Updated gallery details.',
+            'is_published' => 1,
+        ]);
+        $updateResp->assertSessionHas('success');
+        $this->assertDatabaseHas('news_articles', ['title' => 'DIARAX MedTech Gallery Updated']);
+
+        // Delete item
+        $deleteResp = $this->actingAs($admin)->delete('/admin/news-gallery/' . $article->id);
+        $deleteResp->assertSessionHas('success');
+        $this->assertDatabaseMissing('news_articles', ['id' => $article->id]);
+    }
+
+    public function test_branding_cleanup_and_image_containment_checks(): void
+    {
+        $product = Product::first();
+        $this->assertNotNull($product);
+
+        $datasheet = $this->get('/products/' . $product->slug . '/datasheet');
+        $datasheet->assertStatus(200);
+        $datasheet->assertDontSee('South Korean Medical Precision Systems');
+        $datasheet->assertDontSee('South Korea Precision Medical Systems');
+
+        $show = $this->get('/products/' . $product->slug);
+        $show->assertStatus(200);
+        $show->assertSee('id="main-image"', false);
+        $show->assertSee('object-contain', false);
+
+        $about = $this->get('/about');
+        $about->assertStatus(200);
+        $about->assertDontSee('SOUTH KOREA MEDICAL ENGINEERING');
+        $about->assertDontSee('About DIARAX Ltd. • South Korea');
     }
 }

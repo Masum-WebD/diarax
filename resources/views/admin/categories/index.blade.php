@@ -173,9 +173,10 @@
 </div>
 
 <!-- Add Category Modal -->
-<div id="addCategoryModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs hidden">
-    <div class="bg-white rounded-3xl max-w-3xl w-full p-6 sm:p-7 shadow-2xl border border-slate-100 max-h-[90vh] overflow-y-auto" style="max-width: 780px; width: 95%;">
-        <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+<div id="addCategoryModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs hidden overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-3xl w-full shadow-2xl border border-slate-100 flex flex-col overflow-hidden" style="max-width: 780px; width: 95%; max-height: 90vh; display: flex; flex-direction: column; overflow: hidden;">
+        <!-- Sticky Modal Header -->
+        <div class="flex items-center justify-between px-6 sm:px-7 py-4 border-b border-slate-100 flex-shrink-0 bg-white">
             <div>
                 <h3 class="font-heading text-base font-bold text-slate-900">Add Category / Subcategory</h3>
                 <p class="text-[11px] text-slate-500">Create a clinical division or link a subcategory to an existing parent</p>
@@ -185,85 +186,89 @@
             </button>
         </div>
 
-        <form action="{{ route('admin.categories.store') }}" method="POST" enctype="multipart/form-data" class="space-y-4 pt-4">
+        <form action="{{ route('admin.categories.store') }}" method="POST" enctype="multipart/form-data" class="flex flex-col flex-1 min-h-0 overflow-hidden" style="display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow: hidden;">
             @csrf
 
-            <!-- Parent Category Selection -->
-            <div class="bg-blue-50/50 p-3.5 rounded-2xl border border-blue-100">
-                <label class="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1">
-                    Category Type & Parent Hierarchy
-                </label>
-                <select name="parent_id" class="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-600 focus:outline-none bg-white font-medium">
-                    <option value="">-- None (This is a Top-Level Main Clinical Division) --</option>
-                    @foreach($parentCategories as $parent)
-                        <option value="{{ $parent->id }}">↳ Subcategory under: {{ $parent->name }}</option>
-                    @endforeach
-                </select>
-                <p class="text-[11px] text-slate-500 mt-1.5 flex items-center gap-1">
-                    <svg class="w-3.5 h-3.5 text-blue-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                    Leave as <strong>None</strong> for a top-level division (e.g. "Surgery & Operation Theater"). Select a parent if this is a subcategory (e.g. "Surgical Tables").
-                </p>
-            </div>
-
-            <!-- 2 Columns: Name & Slug -->
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">Category / Subcategory Name *</label>
-                    <input type="text" name="name" required placeholder="e.g. Hematology Analyzer or Surgical Tables" class="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-600 focus:outline-none bg-slate-50">
-                </div>
-
-                <div>
-                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">URL Slug</label>
-                    <input type="text" name="slug" placeholder="e.g. hematology-analyzer" class="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-600 focus:outline-none bg-slate-50 font-mono">
-                    <p class="text-[10px] text-slate-400 mt-0.5">Leave blank to auto-generate from name</p>
-                </div>
-            </div>
-
-            <!-- 2 Columns: Sort Order & Status -->
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
-                <div>
-                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">Display Sort Order</label>
-                    <input type="number" name="sort_order" value="0" class="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-600 focus:outline-none bg-slate-50">
-                    <p class="text-[10px] text-slate-400 mt-0.5">Lower numbers display first (0, 1, 2...)</p>
-                </div>
-
-                <div class="pt-2 md:pt-4">
-                    <label class="flex items-center space-x-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200/80 cursor-pointer hover:bg-slate-100 transition">
-                        <input type="checkbox" name="is_featured" id="add_cat_featured" value="1" checked class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300">
-                        <div>
-                            <span class="text-xs text-slate-800 font-bold block">Active in Navigation Menus</span>
-                            <span class="text-[10px] text-slate-500 block">Show in header mega-menus and catalog filters</span>
-                        </div>
+            <!-- Scrollable Modal Body -->
+            <div class="flex-1 overflow-y-auto p-6 sm:p-7 space-y-4" style="overflow-y: auto; flex: 1 1 auto; min-height: 0;">
+                <!-- Parent Category Selection -->
+                <div class="bg-blue-50/50 p-3.5 rounded-2xl border border-blue-100">
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1">
+                        Category Type & Parent Hierarchy
                     </label>
+                    <select name="parent_id" class="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-600 focus:outline-none bg-white font-medium">
+                        <option value="">-- None (This is a Top-Level Main Clinical Division) --</option>
+                        @foreach($parentCategories as $parent)
+                            <option value="{{ $parent->id }}">↳ Subcategory under: {{ $parent->name }}</option>
+                        @endforeach
+                    </select>
+                    <p class="text-[11px] text-slate-500 mt-1.5 flex items-center gap-1">
+                        <svg class="w-3.5 h-3.5 text-blue-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        Leave as <strong>None</strong> for a top-level division (e.g. "Surgery & Operation Theater"). Select a parent if this is a subcategory (e.g. "Surgical Tables").
+                    </p>
                 </div>
-            </div>
 
-            <!-- Full Width: Short Description -->
-            <div>
-                <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">Short Description</label>
-                <textarea name="short_description" rows="2" placeholder="Brief clinical description or equipment overview..." class="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-600 focus:outline-none bg-slate-50"></textarea>
-            </div>
-
-            <!-- Cover Image (Upload File OR URL side by side in 2 columns) -->
-            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3">
-                <label class="block text-xs font-bold uppercase tracking-wider text-slate-800">
-                    Cover Image
-                </label>
-
+                <!-- 2 Columns: Name & Slug -->
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div class="p-3 bg-white rounded-xl border border-slate-200/90">
-                        <span class="text-[11px] font-bold text-slate-700 block mb-1.5">Option 1: Upload from Computer</span>
-                        <input type="file" name="image_file" accept="image/*" class="block w-full text-xs text-slate-500 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">Category / Subcategory Name *</label>
+                        <input type="text" name="name" required placeholder="e.g. Hematology Analyzer or Surgical Tables" class="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-600 focus:outline-none bg-slate-50">
                     </div>
-                    <div class="p-3 bg-white rounded-xl border border-slate-200/90">
-                        <span class="text-[11px] font-bold text-slate-700 block mb-1.5">Option 2: Image Web URL</span>
-                        <input type="url" name="image_url" placeholder="https://images.unsplash.com/..." class="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300 focus:ring-1 focus:ring-blue-600 focus:outline-none font-mono">
+
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">URL Slug</label>
+                        <input type="text" name="slug" placeholder="e.g. hematology-analyzer" class="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-600 focus:outline-none bg-slate-50 font-mono">
+                        <p class="text-[10px] text-slate-400 mt-0.5">Leave blank to auto-generate from name</p>
+                    </div>
+                </div>
+
+                <!-- 2 Columns: Sort Order & Status -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">Display Sort Order</label>
+                        <input type="number" name="sort_order" value="0" class="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-600 focus:outline-none bg-slate-50">
+                        <p class="text-[10px] text-slate-400 mt-0.5">Lower numbers display first (0, 1, 2...)</p>
+                    </div>
+
+                    <div class="pt-2 md:pt-4">
+                        <label class="flex items-center space-x-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200/80 cursor-pointer hover:bg-slate-100 transition">
+                            <input type="checkbox" name="is_featured" id="add_cat_featured" value="1" checked class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300">
+                            <div>
+                                <span class="text-xs text-slate-800 font-bold block">Active in Navigation Menus</span>
+                                <span class="text-[10px] text-slate-500 block">Show in header mega-menus and catalog filters</span>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Full Width: Short Description -->
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">Short Description</label>
+                    <textarea name="short_description" rows="2" placeholder="Brief clinical description or equipment overview..." class="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-600 focus:outline-none bg-slate-50"></textarea>
+                </div>
+
+                <!-- Cover Image (Upload File OR URL side by side in 2 columns) -->
+                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3">
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-800">
+                        Cover Image
+                    </label>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="p-3 bg-white rounded-xl border border-slate-200/90">
+                            <span class="text-[11px] font-bold text-slate-700 block mb-1.5">Option 1: Upload from Computer</span>
+                            <input type="file" name="image_file" accept="image/*" class="block w-full text-xs text-slate-500 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
+                        </div>
+                        <div class="p-3 bg-white rounded-xl border border-slate-200/90">
+                            <span class="text-[11px] font-bold text-slate-700 block mb-1.5">Option 2: Image Web URL</span>
+                            <input type="url" name="image_url" placeholder="https://images.unsplash.com/..." class="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300 focus:ring-1 focus:ring-blue-600 focus:outline-none font-mono">
+                        </div>
                     </div>
                 </div>
             </div>
 
-            <div class="pt-4 flex items-center justify-end space-x-2.5 border-t border-slate-100">
-                <button type="button" onclick="closeAddCategoryModal()" class="px-5 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition cursor-pointer">
+            <!-- Sticky Modal Footer (Always Visible) -->
+            <div class="px-6 sm:px-7 py-4 flex items-center justify-end space-x-2.5 border-t border-slate-100 bg-slate-50/80 flex-shrink-0">
+                <button type="button" onclick="closeAddCategoryModal()" class="px-5 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-200/70 transition cursor-pointer">
                     Cancel
                 </button>
                 <button type="submit" class="px-6 py-2.5 rounded-xl text-xs font-bold bg-blue-700 hover:bg-blue-800 text-white shadow-xs transition cursor-pointer">
@@ -275,9 +280,10 @@
 </div>
 
 <!-- Edit Category Modal -->
-<div id="editCategoryModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs hidden">
-    <div class="bg-white rounded-3xl max-w-3xl w-full p-6 sm:p-7 shadow-2xl border border-slate-100 max-h-[90vh] overflow-y-auto" style="max-width: 780px; width: 95%;">
-        <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+<div id="editCategoryModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs hidden overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-3xl w-full shadow-2xl border border-slate-100 flex flex-col overflow-hidden" style="max-width: 780px; width: 95%; max-height: 90vh; display: flex; flex-direction: column; overflow: hidden;">
+        <!-- Sticky Modal Header -->
+        <div class="flex items-center justify-between px-6 sm:px-7 py-4 border-b border-slate-100 flex-shrink-0 bg-white">
             <div>
                 <h3 class="font-heading text-base font-bold text-slate-900">Edit Category / Subcategory</h3>
                 <p class="text-[11px] text-slate-500">Update category hierarchy, URL slug, and display settings</p>
@@ -287,92 +293,96 @@
             </button>
         </div>
 
-        <form id="editCategoryForm" method="POST" enctype="multipart/form-data" class="space-y-4 pt-4">
+        <form id="editCategoryForm" method="POST" enctype="multipart/form-data" class="flex flex-col flex-1 min-h-0 overflow-hidden" style="display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow: hidden;">
             @csrf
             @method('PUT')
 
-            <!-- Parent Category Selection -->
-            <div class="bg-blue-50/50 p-3.5 rounded-2xl border border-blue-100">
-                <label class="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1">
-                    Category Type & Parent Hierarchy
-                </label>
-                <select id="edit_cat_parent_id" name="parent_id" class="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-600 focus:outline-none bg-white font-medium">
-                    <option value="">-- None (This is a Top-Level Main Clinical Division) --</option>
-                    @foreach($parentCategories as $parent)
-                        <option value="{{ $parent->id }}">↳ Subcategory under: {{ $parent->name }}</option>
-                    @endforeach
-                </select>
-                <p class="text-[11px] text-slate-500 mt-1.5 flex items-center gap-1">
-                    <svg class="w-3.5 h-3.5 text-blue-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                    Leave as <strong>None</strong> for Main Categories, or select a Parent for Subcategories.
-                </p>
-            </div>
-
-            <!-- 2 Columns: Name & Slug -->
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">Category / Subcategory Name *</label>
-                    <input type="text" id="edit_cat_name" name="name" required class="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-600 focus:outline-none bg-slate-50">
-                </div>
-
-                <div>
-                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">URL Slug *</label>
-                    <input type="text" id="edit_cat_slug" name="slug" required class="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-600 focus:outline-none bg-slate-50 font-mono">
-                </div>
-            </div>
-
-            <!-- 2 Columns: Sort Order & Status -->
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
-                <div>
-                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">Display Sort Order</label>
-                    <input type="number" id="edit_cat_sort" name="sort_order" class="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-600 focus:outline-none bg-slate-50">
-                    <p class="text-[10px] text-slate-400 mt-0.5">Lower numbers display first (0, 1, 2...)</p>
-                </div>
-
-                <div class="pt-2 md:pt-4">
-                    <label class="flex items-center space-x-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200/80 cursor-pointer hover:bg-slate-100 transition">
-                        <input type="checkbox" name="is_featured" id="edit_cat_featured" value="1" class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300">
-                        <div>
-                            <span class="text-xs text-slate-800 font-bold block">Active in Navigation Menus</span>
-                            <span class="text-[10px] text-slate-500 block">Show in header mega-menus and catalog filters</span>
-                        </div>
+            <!-- Scrollable Modal Body -->
+            <div class="flex-1 overflow-y-auto p-6 sm:p-7 space-y-4" style="overflow-y: auto; flex: 1 1 auto; min-height: 0;">
+                <!-- Parent Category Selection -->
+                <div class="bg-blue-50/50 p-3.5 rounded-2xl border border-blue-100">
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1">
+                        Category Type & Parent Hierarchy
                     </label>
+                    <select id="edit_cat_parent_id" name="parent_id" class="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-600 focus:outline-none bg-white font-medium">
+                        <option value="">-- None (This is a Top-Level Main Clinical Division) --</option>
+                        @foreach($parentCategories as $parent)
+                            <option value="{{ $parent->id }}">↳ Subcategory under: {{ $parent->name }}</option>
+                        @endforeach
+                    </select>
+                    <p class="text-[11px] text-slate-500 mt-1.5 flex items-center gap-1">
+                        <svg class="w-3.5 h-3.5 text-blue-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        Leave as <strong>None</strong> for Main Categories, or select a Parent for Subcategories.
+                    </p>
                 </div>
-            </div>
 
-            <div>
-                <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">Short Description</label>
-                <textarea id="edit_cat_desc" name="short_description" rows="2" class="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-600 focus:outline-none bg-slate-50"></textarea>
-            </div>
-
-            <!-- Current Image Preview -->
-            <div id="edit_cat_current_img_box" class="hidden">
-                <span class="text-[11px] font-bold text-slate-600 block mb-1">Current Cover Image:</span>
-                <div class="h-20 w-32 rounded-xl bg-slate-100 overflow-hidden border border-slate-200">
-                    <img id="edit_cat_current_img" src="" alt="Category Image" class="w-full h-full object-cover">
-                </div>
-            </div>
-
-            <!-- Cover Image (Upload File OR URL side by side in 2 columns) -->
-            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3">
-                <label class="block text-xs font-bold uppercase tracking-wider text-slate-800">
-                    Update Cover Image
-                </label>
-
+                <!-- 2 Columns: Name & Slug -->
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div class="p-3 bg-white rounded-xl border border-slate-200/90">
-                        <span class="text-[11px] font-bold text-slate-700 block mb-1.5">Option 1: Upload New File</span>
-                        <input type="file" name="image_file" accept="image/*" class="block w-full text-xs text-slate-500 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">Category / Subcategory Name *</label>
+                        <input type="text" id="edit_cat_name" name="name" required class="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-600 focus:outline-none bg-slate-50">
                     </div>
-                    <div class="p-3 bg-white rounded-xl border border-slate-200/90">
-                        <span class="text-[11px] font-bold text-slate-700 block mb-1.5">Option 2: Image Web URL</span>
-                        <input type="url" id="edit_cat_url" name="image_url" placeholder="https://..." class="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300 focus:ring-1 focus:ring-blue-600 focus:outline-none font-mono">
+
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">URL Slug *</label>
+                        <input type="text" id="edit_cat_slug" name="slug" required class="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-600 focus:outline-none bg-slate-50 font-mono">
+                    </div>
+                </div>
+
+                <!-- 2 Columns: Sort Order & Status -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">Display Sort Order</label>
+                        <input type="number" id="edit_cat_sort" name="sort_order" class="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-600 focus:outline-none bg-slate-50">
+                        <p class="text-[10px] text-slate-400 mt-0.5">Lower numbers display first (0, 1, 2...)</p>
+                    </div>
+
+                    <div class="pt-2 md:pt-4">
+                        <label class="flex items-center space-x-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200/80 cursor-pointer hover:bg-slate-100 transition">
+                            <input type="checkbox" name="is_featured" id="edit_cat_featured" value="1" class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300">
+                            <div>
+                                <span class="text-xs text-slate-800 font-bold block">Active in Navigation Menus</span>
+                                <span class="text-[10px] text-slate-500 block">Show in header mega-menus and catalog filters</span>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">Short Description</label>
+                    <textarea id="edit_cat_desc" name="short_description" rows="2" class="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-600 focus:outline-none bg-slate-50"></textarea>
+                </div>
+
+                <!-- Current Image Preview -->
+                <div id="edit_cat_current_img_box" class="hidden">
+                    <span class="text-[11px] font-bold text-slate-600 block mb-1">Current Cover Image:</span>
+                    <div class="h-20 w-32 rounded-xl bg-slate-100 overflow-hidden border border-slate-200">
+                        <img id="edit_cat_current_img" src="" alt="Category Image" class="w-full h-full object-contain">
+                    </div>
+                </div>
+
+                <!-- Cover Image (Upload File OR URL side by side in 2 columns) -->
+                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3">
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-800">
+                        Update Cover Image
+                    </label>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="p-3 bg-white rounded-xl border border-slate-200/90">
+                            <span class="text-[11px] font-bold text-slate-700 block mb-1.5">Option 1: Upload New File</span>
+                            <input type="file" name="image_file" accept="image/*" class="block w-full text-xs text-slate-500 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
+                        </div>
+                        <div class="p-3 bg-white rounded-xl border border-slate-200/90">
+                            <span class="text-[11px] font-bold text-slate-700 block mb-1.5">Option 2: Image Web URL</span>
+                            <input type="url" id="edit_cat_url" name="image_url" placeholder="https://..." class="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300 focus:ring-1 focus:ring-blue-600 focus:outline-none font-mono">
+                        </div>
                     </div>
                 </div>
             </div>
 
-            <div class="pt-4 flex items-center justify-end space-x-2.5 border-t border-slate-100">
-                <button type="button" onclick="closeEditCategoryModal()" class="px-5 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition cursor-pointer">
+            <!-- Sticky Modal Footer (Always Visible) -->
+            <div class="px-6 sm:px-7 py-4 flex items-center justify-end space-x-2.5 border-t border-slate-100 bg-slate-50/80 flex-shrink-0">
+                <button type="button" onclick="closeEditCategoryModal()" class="px-5 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-200/70 transition cursor-pointer">
                     Cancel
                 </button>
                 <button type="submit" class="px-6 py-2.5 rounded-xl text-xs font-bold bg-blue-700 hover:bg-blue-800 text-white shadow-xs transition cursor-pointer">

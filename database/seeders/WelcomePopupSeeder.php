@@ -14,7 +14,7 @@ class WelcomePopupSeeder extends Seeder
     {
         if (WelcomePopup::count() === 0) {
             WelcomePopup::create([
-                'title' => 'Welcome to DIARAX Medical Systems',
+                'title' => 'Welcome to DIARAX',
                 'badge' => 'South Korea Precision Engineering',
                 'message' => 'DIARAX manufactures world-class medical equipment and surgical systems engineered in Seoul. Explore our latest ISO 13485 and CE certified devices for operating theatres, intensive care, and diagnostic medicine.',
                 'image' => 'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=800&q=80',

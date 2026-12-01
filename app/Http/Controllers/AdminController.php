@@ -7,6 +7,7 @@ use App\Models\Product;
 use App\Models\Category;
 use App\Models\Banner;
 use App\Models\WelcomePopup;
+use App\Models\NewsArticle;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Str;
@@ -798,7 +799,7 @@ class AdminController extends Controller
     public function popup(): View
     {
         $popup = WelcomePopup::first() ?? new WelcomePopup([
-            'title' => 'Welcome to DIARAX Medical Systems',
+            'title' => 'Welcome to DIARAX',
             'badge' => 'South Korea Precision Engineering',
             'message' => 'DIARAX manufactures world-class medical equipment and surgical systems engineered in Seoul. Explore our latest ISO 13485 and CE certified devices for operating theatres, intensive care, and diagnostic medicine.',
             'image' => 'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=800&q=80',
@@ -843,5 +844,118 @@ class AdminController extends Controller
         $popup->save();
 
         return redirect()->route('admin.popup.index')->with('success', 'Welcome popup announcement settings updated successfully.');
+    }
+
+    /**
+     * Display News & Gallery management page.
+     */
+    public function newsGallery(): View
+    {
+        $articles = NewsArticle::orderBy('event_date', 'desc')
+            ->orderBy('id', 'desc')
+            ->paginate(12);
+
+        $totalCount = NewsArticle::count();
+        $publishedCount = NewsArticle::where('is_published', true)->count();
+        $draftCount = NewsArticle::where('is_published', false)->count();
+
+        return view('admin.news.index', compact('articles', 'totalCount', 'publishedCount', 'draftCount'));
+    }
+
+    /**
+     * Store a new News & Gallery item.
+     */
+    public function storeNewsArticle(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'title' => 'required|string|max:255',
+            'slug' => 'nullable|string|max:255|unique:news_articles,slug',
+            'category' => 'required|string|max:100',
+            'event_date' => 'nullable|date',
+            'location' => 'nullable|string|max:255',
+            'summary' => 'nullable|string|max:1000',
+            'content' => 'nullable|string',
+            'image_file' => 'nullable|image|max:8192',
+            'image_url' => 'nullable|string|max:1000',
+        ]);
+
+        $slug = !empty($validated['slug']) ? Str::slug($validated['slug']) : Str::slug($validated['title']);
+        if (empty($slug)) {
+            $slug = 'news-' . time();
+        }
+        $baseSlug = $slug;
+        $counter = 1;
+        while (NewsArticle::where('slug', $slug)->exists()) {
+            $slug = $baseSlug . '-' . $counter++;
+        }
+
+        $image = $this->handleImageUpload($request, 'news');
+
+        NewsArticle::create([
+            'title' => $validated['title'],
+            'slug' => $slug,
+            'category' => $validated['category'],
+            'event_date' => $validated['event_date'] ?? now()->toDateString(),
+            'location' => $validated['location'] ?? null,
+            'summary' => $validated['summary'] ?? null,
+            'content' => $validated['content'] ?? null,
+            'image' => $image,
+            'is_published' => $request->has('is_published'),
+        ]);
+
+        return redirect()->route('admin.news.index')->with('success', 'News & Gallery item added successfully.');
+    }
+
+    /**
+     * Update an existing News & Gallery item.
+     */
+    public function updateNewsArticle(Request $request, int $id): RedirectResponse
+    {
+        $article = NewsArticle::findOrFail($id);
+
+        $validated = $request->validate([
+            'title' => 'required|string|max:255',
+            'slug' => 'nullable|string|max:255|unique:news_articles,slug,' . $id,
+            'category' => 'required|string|max:100',
+            'event_date' => 'nullable|date',
+            'location' => 'nullable|string|max:255',
+            'summary' => 'nullable|string|max:1000',
+            'content' => 'nullable|string',
+            'image_file' => 'nullable|image|max:8192',
+            'image_url' => 'nullable|string|max:1000',
+        ]);
+
+        $slug = !empty($validated['slug']) ? Str::slug($validated['slug']) : $article->slug;
+        if (empty($slug)) {
+            $slug = Str::slug($validated['title']) ?: 'news-' . $id;
+        }
+
+        $image = $this->handleImageUpload($request, 'news', $article->image);
+
+        $article->update([
+            'title' => $validated['title'],
+            'slug' => $slug,
+            'category' => $validated['category'],
+            'event_date' => $validated['event_date'] ?? $article->event_date,
+            'location' => $validated['location'] ?? null,
+            'summary' => $validated['summary'] ?? null,
+            'content' => $validated['content'] ?? null,
+            'image' => $image,
+            'is_published' => $request->has('is_published'),
+        ]);
+
+        return redirect()->route('admin.news.index')->with('success', "'{$article->title}' updated successfully.");
+    }
+
+    /**
+     * Delete a News & Gallery item.
+     */
+    public function destroyNewsArticle(int $id): RedirectResponse
+    {
+        $article = NewsArticle::findOrFail($id);
+        $title = $article->title;
+        $article->delete();
+
+        return redirect()->route('admin.news.index')->with('success', "'{$title}' removed successfully.");
     }
 }
