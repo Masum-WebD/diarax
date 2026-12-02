@@ -47,14 +47,14 @@
                 <div class="hidden lg:flex items-center space-x-1 xl:space-x-2 text-xs font-semibold h-16">
                     
                     <!-- 1. Products with Cascading Hover Mega Menu -->
-                    <div class="static group h-16 flex items-center" id="products-mega-group">
+                    <div class="static group h-16 flex items-center" id="products-mega-group" style="position: static;">
                         <a href="{{ route('products.index') }}" class="px-3 py-1.5 rounded-lg transition inline-flex items-center {{ request()->routeIs('products.*') ? 'text-blue-700 bg-blue-50 font-bold' : 'text-slate-700 hover:text-blue-700 hover:bg-slate-50' }}">
                             <span>Products</span>
                             <svg class="w-3.5 h-3.5 ml-1 text-slate-400 group-hover:text-blue-700 transition-transform group-hover:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
                         </a>
 
                         <!-- Dropdown Container (Centered inside navbar container so it never overflows viewport) -->
-                        <div class="absolute left-4 right-4 top-full mx-auto bg-white rounded-2xl shadow-2xl border border-slate-200/90 opacity-0 invisible pointer-events-none group-hover:opacity-100 group-hover:visible group-hover:pointer-events-auto transition-all duration-200 z-50 flex overflow-hidden" style="max-width: 940px; width: calc(100% - 2rem);">
+                        <div class="absolute left-4 right-4 top-full mx-auto bg-white rounded-2xl shadow-2xl border border-slate-200/90 opacity-0 invisible pointer-events-none group-hover:opacity-100 group-hover:visible group-hover:pointer-events-auto transition-all duration-200 z-50 flex overflow-hidden" style="position: absolute; top: 100%; left: 1rem; right: 1rem; margin-left: auto; margin-right: auto; max-width: 940px; width: calc(100% - 2rem);">
                             
                             <!-- Tier 1: Main Categories List (Left Column) -->
                             <div class="bg-slate-50/90 p-3 border-r border-slate-200/80 space-y-1 flex-shrink-0" style="width: 215px;">
