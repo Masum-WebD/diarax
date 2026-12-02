@@ -141,19 +141,6 @@
                     </div>
                 </div>
             </div>
-                   
-                    <div class="absolute bottom-4 left-4 right-4 p-3.5 rounded-xl bg-white/95 backdrop-blur-md border border-white/80 shadow-xs flex items-center justify-between">
-                        <div>
-                            <span class="text-[10px] font-bold uppercase tracking-wider text-blue-700 block">Headquarters & Manufacturing</span>
-                            <div class="text-xs font-bold text-slate-900">Seoul, South Korea</div>
-                            <div class="text-[11px] text-slate-500">ISO 13485:2016 Certified</div>
-                        </div>
-                        <div class="w-8 h-8 rounded-full bg-blue-50 text-blue-700 flex items-center justify-center font-bold text-xs">
-                            KR
-                        </div>
-                    </div>
-                </div>
-            </div>
 
         </div>
     </div>
