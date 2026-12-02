@@ -80,11 +80,22 @@ class HomeController extends Controller
     }
 
     /**
-     * Display Downloads page.
+     * Display Downloads page with products grouped sequentially by category.
      */
     public function downloads(): View
     {
-        $products = Product::where('status', 'active')->orderBy('name')->get();
+        $products = Product::with(['category', 'subcategory'])
+            ->leftJoin('categories', 'products.category_id', '=', 'categories.id')
+            ->leftJoin('categories as subcats', 'products.subcategory_id', '=', 'subcats.id')
+            ->where('products.status', 'active')
+            ->orderByRaw('COALESCE(categories.sort_order, 9999) ASC')
+            ->orderBy('categories.name', 'asc')
+            ->orderByRaw('COALESCE(subcats.sort_order, 9999) ASC')
+            ->orderBy('subcats.name', 'asc')
+            ->orderBy('products.name', 'asc')
+            ->select('products.*')
+            ->get();
+
         return view('pages.downloads', compact('products'));
     }
 

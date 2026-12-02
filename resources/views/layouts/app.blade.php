@@ -50,7 +50,7 @@
                         </a>
 
                         <!-- Dropdown Container -->
-                        <div class="absolute left-0 mt-1 bg-white rounded-2xl shadow-2xl border border-slate-200/90 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 transform group-hover:translate-y-0 translate-y-2 z-50 flex overflow-hidden" style="width: 880px; max-width: calc(100vw - 2rem);">
+                        <div class="absolute left-0 mt-1 bg-white rounded-2xl shadow-2xl border border-slate-200/90 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 transform group-hover:translate-y-0 translate-y-2 z-50 flex overflow-hidden" style="width: 960px; max-width: calc(100vw - 2rem);">
                             
                             <!-- Tier 1: Main Categories List (Left Column, w-56) -->
                             <div class="w-56 bg-slate-50/90 p-3 border-r border-slate-200/80 space-y-1 flex-shrink-0" style="width: 224px; min-width: 224px;">
@@ -72,7 +72,7 @@
                             </div>
 
                             <!-- Tier 2 & Tier 3: Category Content Panels -->
-                            <div class="flex-1 bg-white min-h-[360px] flex flex-col justify-between overflow-hidden" style="width: 656px; min-width: 656px;">
+                            <div class="flex-1 bg-white min-h-[420px] flex flex-col justify-between overflow-hidden" style="width: 736px; min-width: 736px;">
                                 @foreach($navCategories ?? [] as $navCat)
                                     @php
                                         $hasSubcategories = $navCat->subcategories->count() > 0;
@@ -82,10 +82,10 @@
                                         
                                         @if($hasSubcategories)
                                             <!-- Layout for Category WITH Subcategories (3-Tier Layout) -->
-                                            <div class="flex flex-1 min-h-[310px]">
+                                            <div class="flex flex-1 min-h-[370px]">
                                                 
                                                 <!-- Tier 2: Subcategories Column (Middle, w-52) -->
-                                                <div class="w-52 bg-slate-50/50 p-2.5 border-r border-slate-100 flex-shrink-0 space-y-1" style="width: 208px; min-width: 208px;">
+                                                <div class="w-52 bg-slate-50/50 p-2.5 border-r border-slate-100 flex-shrink-0 space-y-1" style="width: 216px; min-width: 216px;">
                                                     <div class="px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 flex items-center justify-between">
                                                         <span>Subcategories</span>
                                                         <span class="text-[9px] text-blue-600 font-bold">({{ $navCat->subcategories->count() }})</span>
@@ -124,8 +124,8 @@
                                                     @endif
                                                 </div>
 
-                                                <!-- Tier 3: Products Column (Right, flex-1) -->
-                                                <div class="flex-1 p-4 bg-white flex flex-col justify-between overflow-hidden" style="width: 448px; min-width: 448px;">
+                                                <!-- Tier 3: Products Column (Right, flex-1 - Large Vertical Cards) -->
+                                                <div class="flex-1 p-4 sm:p-5 bg-white flex flex-col justify-between overflow-hidden" style="width: 520px; min-width: 520px;">
                                                     <div>
                                                         @foreach($navCat->subcategories as $subCat)
                                                             @php
@@ -146,23 +146,29 @@
                                                                     </a>
                                                                 </div>
 
-                                                                <div class="grid grid-cols-2 gap-2.5 max-h-[240px] overflow-y-auto pr-1">
+                                                                <div class="grid grid-cols-1 gap-3 overflow-y-auto pr-1" style="max-height: 320px;">
                                                                     @forelse($subProds as $subProd)
-                                                                        <a href="{{ route('products.show', $subProd->slug) }}" class="flex items-start p-2 rounded-xl bg-slate-50/60 hover:bg-blue-50/50 border border-slate-100 hover:border-blue-200 transition group/prod">
-                                                                            <div class="w-12 h-12 rounded-lg bg-white overflow-hidden flex-shrink-0 mr-2.5 border border-slate-200/60 flex items-center justify-center p-0.5">
+                                                                        <a href="{{ route('products.show', $subProd->slug) }}" class="flex items-center p-3 rounded-2xl bg-slate-50/70 hover:bg-blue-50/60 border border-slate-200/70 hover:border-blue-300 transition group/prod">
+                                                                            <div class="rounded-xl bg-white overflow-hidden flex-shrink-0 mr-4 border border-slate-200/80 flex items-center justify-center" style="width: 84px; height: 84px;">
                                                                                 <img src="{{ $subProd->image }}" alt="{{ $subProd->name }}" class="w-full h-full object-contain">
                                                                             </div>
-                                                                            <div class="min-w-0">
-                                                                                <span class="text-[10px] font-bold text-blue-700 font-mono block leading-tight">
+                                                                            <div class="min-w-0 flex-1">
+                                                                                <span class="text-[11px] font-bold text-blue-700 font-mono block leading-tight mb-0.5">
                                                                                     {{ $subProd->model_code }}
                                                                                 </span>
-                                                                                <div class="text-xs font-semibold text-slate-800 truncate group-hover/prod:text-blue-700 leading-snug">
+                                                                                <div class="text-sm font-bold text-slate-900 group-hover/prod:text-blue-700 leading-snug line-clamp-1">
                                                                                     {{ $subProd->name }}
                                                                                 </div>
+                                                                                @if($subProd->short_description)
+                                                                                    <p class="text-[11px] text-slate-500 line-clamp-1 mt-0.5">
+                                                                                        {{ $subProd->short_description }}
+                                                                                    </p>
+                                                                                @endif
                                                                             </div>
+                                                                            <svg class="w-4 h-4 text-slate-300 group-hover/prod:text-blue-600 ml-3 flex-shrink-0 transition" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
                                                                         </a>
                                                                     @empty
-                                                                        <div class="col-span-2 text-center py-8 text-slate-400 text-xs">
+                                                                        <div class="text-center py-10 text-slate-400 text-xs">
                                                                             No equipment models currently listed in this subcategory.
                                                                         </div>
                                                                     @endforelse
@@ -186,20 +192,26 @@
                                                                     </a>
                                                                 </div>
 
-                                                                <div class="grid grid-cols-2 gap-2.5 max-h-[240px] overflow-y-auto pr-1">
+                                                                <div class="grid grid-cols-1 gap-3 overflow-y-auto pr-1" style="max-height: 320px;">
                                                                     @foreach($directProds as $dirProd)
-                                                                        <a href="{{ route('products.show', $dirProd->slug) }}" class="flex items-start p-2 rounded-xl bg-slate-50/60 hover:bg-blue-50/50 border border-slate-100 hover:border-blue-200 transition group/prod">
-                                                                            <div class="w-12 h-12 rounded-lg bg-white overflow-hidden flex-shrink-0 mr-2.5 border border-slate-200/60 flex items-center justify-center p-0.5">
+                                                                        <a href="{{ route('products.show', $dirProd->slug) }}" class="flex items-center p-3 rounded-2xl bg-slate-50/70 hover:bg-blue-50/60 border border-slate-200/70 hover:border-blue-300 transition group/prod">
+                                                                            <div class="rounded-xl bg-white overflow-hidden flex-shrink-0 mr-4 border border-slate-200/80 flex items-center justify-center" style="width: 84px; height: 84px;">
                                                                                 <img src="{{ $dirProd->image }}" alt="{{ $dirProd->name }}" class="w-full h-full object-contain">
                                                                             </div>
-                                                                            <div class="min-w-0">
-                                                                                <span class="text-[10px] font-bold text-blue-700 font-mono block leading-tight">
+                                                                            <div class="min-w-0 flex-1">
+                                                                                <span class="text-[11px] font-bold text-blue-700 font-mono block leading-tight mb-0.5">
                                                                                     {{ $dirProd->model_code }}
                                                                                 </span>
-                                                                                <div class="text-xs font-semibold text-slate-800 truncate group-hover/prod:text-blue-700 leading-snug">
+                                                                                <div class="text-sm font-bold text-slate-900 group-hover/prod:text-blue-700 leading-snug line-clamp-1">
                                                                                     {{ $dirProd->name }}
                                                                                 </div>
+                                                                                @if($dirProd->short_description)
+                                                                                    <p class="text-[11px] text-slate-500 line-clamp-1 mt-0.5">
+                                                                                        {{ $dirProd->short_description }}
+                                                                                    </p>
+                                                                                @endif
                                                                             </div>
+                                                                            <svg class="w-4 h-4 text-slate-300 group-hover/prod:text-blue-600 ml-3 flex-shrink-0 transition" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
                                                                         </a>
                                                                     @endforeach
                                                                 </div>
@@ -210,7 +222,7 @@
 
                                             </div>
                                         @else
-                                            <!-- Layout for Category WITHOUT Subcategories (Direct 2-column Product Grid) -->
+                                            <!-- Layout for Category WITHOUT Subcategories (Large Cards) -->
                                             <div class="p-5 flex-1 flex flex-col justify-between overflow-x-hidden" style="width: 100%;">
                                                 <div>
                                                     <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-100">
@@ -227,23 +239,23 @@
                                                         </a>
                                                     </div>
 
-                                                    <div class="grid grid-cols-2 gap-3.5 max-h-[250px] overflow-y-auto overflow-x-hidden pr-1">
+                                                    <div class="grid grid-cols-2 gap-3.5 overflow-y-auto overflow-x-hidden pr-1" style="max-height: 320px;">
                                                         @forelse($navCat->products as $catProd)
-                                                            <a href="{{ route('products.show', $catProd->slug) }}" class="flex items-center p-3 rounded-xl bg-slate-50/70 hover:bg-blue-50/60 border border-slate-100 hover:border-blue-200 transition group/prod">
-                                                                <div class="w-14 h-14 rounded-lg bg-white overflow-hidden flex-shrink-0 mr-3 border border-slate-200/60 flex items-center justify-center p-1">
+                                                            <a href="{{ route('products.show', $catProd->slug) }}" class="flex items-center p-3 rounded-2xl bg-slate-50/70 hover:bg-blue-50/60 border border-slate-200/70 hover:border-blue-300 transition group/prod">
+                                                                <div class="rounded-xl bg-white overflow-hidden flex-shrink-0 mr-3.5 border border-slate-200/80 flex items-center justify-center" style="width: 72px; height: 72px;">
                                                                     <img src="{{ $catProd->image }}" alt="{{ $catProd->name }}" class="w-full h-full object-contain">
                                                                 </div>
                                                                 <div class="min-w-0 flex-1">
-                                                                    <span class="text-[10px] font-bold text-blue-700 font-mono block leading-tight">
+                                                                    <span class="text-[11px] font-bold text-blue-700 font-mono block leading-tight mb-0.5">
                                                                         {{ $catProd->model_code }}
                                                                     </span>
-                                                                    <div class="text-xs font-semibold text-slate-800 truncate group-hover/prod:text-blue-700 leading-snug">
+                                                                    <div class="text-xs font-bold text-slate-900 group-hover/prod:text-blue-700 leading-snug line-clamp-2">
                                                                         {{ $catProd->name }}
                                                                     </div>
                                                                 </div>
                                                             </a>
                                                         @empty
-                                                            <div class="col-span-2 text-center py-8 text-slate-400 text-xs">
+                                                            <div class="col-span-2 text-center py-10 text-slate-400 text-xs">
                                                                 No models currently listed in this category.
                                                             </div>
                                                         @endforelse

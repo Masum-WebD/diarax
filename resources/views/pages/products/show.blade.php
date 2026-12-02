@@ -28,9 +28,9 @@
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start mb-12">
         <!-- Left: Image & Badges -->
         <div class="lg:col-span-6 space-y-4">
-            <div class="bg-white rounded-3xl p-4 border border-slate-200 shadow-xs overflow-hidden">
-                <div class="relative rounded-2xl overflow-hidden bg-slate-50/70 flex items-center justify-center p-4" style="height: 400px;">
-                    <img id="main-image" src="{{ $product->image }}" alt="{{ $product->name }}" class="w-full h-full object-contain">
+            <div class="bg-white rounded-3xl border border-slate-200 shadow-xs overflow-hidden">
+                <div class="relative bg-white flex items-center justify-center overflow-hidden">
+                    <img id="main-image" src="{{ $product->image }}" alt="{{ $product->name }}" class="w-full h-auto block object-contain" style="max-height: 520px;">
                     <div class="absolute top-3 left-3 flex flex-col gap-1.5">
                         <span class="px-2.5 py-1 rounded-lg text-xs font-bold uppercase tracking-wider bg-white/90 text-slate-900 backdrop-blur-xs shadow-xs">
                             {{ $product->category->name }}
@@ -209,21 +209,23 @@
             </h3>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
                 @foreach($relatedProducts as $rel)
-                    <div class="bg-white rounded-2xl border border-slate-200 p-4 hover:shadow-md transition">
-                        <div class="bg-slate-50/70 rounded-xl overflow-hidden mb-3 flex items-center justify-center p-3 border border-slate-100" style="height: 180px;">
-                            <img src="{{ $rel->image }}" alt="{{ $rel->name }}" class="w-full h-full object-contain">
+                    <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden hover:shadow-md transition flex flex-col justify-between">
+                        <div class="bg-white overflow-hidden flex items-center justify-center border-b border-slate-100" style="height: 190px;">
+                            <img src="{{ $rel->image }}" alt="{{ $rel->name }}" class="w-full h-full object-contain block">
                         </div>
-                        <span class="text-[10px] font-bold uppercase tracking-wider text-blue-700 block mb-1">
-                            {{ $rel->model_code }}
-                        </span>
-                        <h4 class="font-heading font-bold text-xs text-slate-900 mb-2 line-clamp-1">
-                            <a href="{{ route('products.show', $rel->slug) }}" class="hover:text-blue-700">
-                                {{ $rel->name }}
+                        <div class="p-4">
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-blue-700 block mb-1">
+                                {{ $rel->model_code }}
+                            </span>
+                            <h4 class="font-heading font-bold text-xs text-slate-900 mb-2 line-clamp-1">
+                                <a href="{{ route('products.show', $rel->slug) }}" class="hover:text-blue-700">
+                                    {{ $rel->name }}
+                                </a>
+                            </h4>
+                            <a href="{{ route('products.show', $rel->slug) }}" class="text-xs font-semibold text-blue-700 hover:underline">
+                                View Model &rarr;
                             </a>
-                        </h4>
-                        <a href="{{ route('products.show', $rel->slug) }}" class="text-xs font-semibold text-blue-700 hover:underline">
-                            View Model &rarr;
-                        </a>
+                        </div>
                     </div>
                 @endforeach
             </div>

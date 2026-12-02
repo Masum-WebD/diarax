@@ -513,4 +513,56 @@ class MedicalPortalTest extends TestCase
         $about->assertDontSee('SOUTH KOREA MEDICAL ENGINEERING');
         $about->assertDontSee('About DIARAX Ltd. • South Korea');
     }
+
+    public function test_downloads_grouping_and_admin_category_hierarchy_order(): void
+    {
+        $downloads = $this->get('/downloads');
+        $downloads->assertStatus(200);
+        $downloads->assertSee('Official Equipment Technical Datasheets');
+
+        $admin = User::first() ?? User::create([
+            'name' => 'Test Admin',
+            'email' => 'testadmin@diarax.com',
+            'password' => bcrypt('password'),
+        ]);
+
+        // Create two parent categories and subcategories to verify contiguous grouping
+        $parentA = Category::create([
+            'name' => 'Alpha Division',
+            'slug' => 'alpha-division-' . time(),
+            'sort_order' => 1,
+            'is_featured' => true,
+        ]);
+        $parentB = Category::create([
+            'name' => 'Beta Division',
+            'slug' => 'beta-division-' . time(),
+            'sort_order' => 2,
+            'is_featured' => true,
+        ]);
+        $subA = Category::create([
+            'name' => 'Alpha Sub One',
+            'slug' => 'alpha-sub-one-' . time(),
+            'parent_id' => $parentA->id,
+            'sort_order' => 99,
+            'is_featured' => true,
+        ]);
+
+        $catResp = $this->actingAs($admin)->get('/admin/categories');
+        $catResp->assertStatus(200);
+        $content = $catResp->getContent();
+
+        $posParentA = strpos($content, 'Alpha Division');
+        $posSubA = strpos($content, 'Alpha Sub One');
+        $posParentB = strpos($content, 'Beta Division');
+
+        $this->assertNotFalse($posParentA);
+        $this->assertNotFalse($posSubA);
+        $this->assertNotFalse($posParentB);
+        $this->assertTrue($posParentA < $posSubA && $posSubA < $posParentB);
+
+        // Cleanup
+        $subA->delete();
+        $parentB->delete();
+        $parentA->delete();
+    }
 }

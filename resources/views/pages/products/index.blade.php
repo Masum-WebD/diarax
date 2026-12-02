@@ -126,9 +126,9 @@
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                     @foreach($products as $product)
                         <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs hover:shadow-lg hover:border-blue-300 transition duration-200 flex flex-col justify-between group">
-                            <!-- Image (Uniform size box, full image containment without cropping/zooming) -->
-                            <div class="relative w-full bg-white flex items-center justify-center p-4 overflow-hidden border-b border-slate-100" style="height: 220px;">
-                                <img src="{{ $product->image }}" alt="{{ $product->name }}" class="w-full h-full object-contain">
+                            <!-- Image (Uniform card size, edge-to-edge without padding or cropping) -->
+                            <div class="relative w-full bg-white flex items-center justify-center overflow-hidden border-b border-slate-100" style="height: 220px;">
+                                <img src="{{ $product->image }}" alt="{{ $product->name }}" class="w-full h-full object-contain block">
                                 <span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-white/90 text-slate-900 backdrop-blur-xs shadow-xs">
                                     {{ $product->subcategory ? $product->subcategory->name : $product->category->name }}
                                 </span>

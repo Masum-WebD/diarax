@@ -82,7 +82,16 @@
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100 text-slate-700">
+                        @php $lastCategoryId = null; @endphp
                         @foreach($products as $product)
+                            @if($lastCategoryId !== $product->category_id)
+                                @php $lastCategoryId = $product->category_id; @endphp
+                                <tr class="bg-blue-50/60 border-t border-blue-100">
+                                    <td colspan="5" class="py-2 px-4 font-heading font-bold text-[11px] uppercase tracking-wider text-blue-800">
+                                        {{ $product->category->name ?? 'General Medical' }}
+                                    </td>
+                                </tr>
+                            @endif
                             <tr class="hover:bg-slate-50/70 transition">
                                 <td class="py-3 px-4 font-bold text-blue-700 font-mono">
                                     {{ $product->model_code }}

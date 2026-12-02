@@ -688,19 +688,54 @@ class AdminController extends Controller
     }
 
     /**
-     * Display categories management.
+     * Display categories management grouped sequentially by parent category.
      */
     public function categories(Request $request): View
     {
-        $query = Category::with(['parent', 'subcategories'])->withCount(['products', 'subcategoryProducts'])->orderBy('sort_order', 'asc');
-
         if ($request->filled('search')) {
             $s = $request->input('search');
-            $query->where('name', 'like', "%{$s}%")->orWhere('slug', 'like', "%{$s}%");
+            $matched = Category::with(['parent', 'subcategories'])
+                ->withCount(['products', 'subcategoryProducts'])
+                ->where(function ($q) use ($s) {
+                    $q->where('name', 'like', "%{$s}%")
+                      ->orWhere('slug', 'like', "%{$s}%");
+                })
+                ->orderBy('sort_order', 'asc')
+                ->orderBy('name', 'asc')
+                ->get();
+
+            $categories = $matched;
+        } else {
+            $all = Category::with(['parent', 'subcategories'])
+                ->withCount(['products', 'subcategoryProducts'])
+                ->orderBy('sort_order', 'asc')
+                ->orderBy('name', 'asc')
+                ->orderBy('id', 'asc')
+                ->get();
+
+            $ordered = collect();
+            $parents = $all->whereNull('parent_id');
+            $childrenByParent = $all->whereNotNull('parent_id')->groupBy('parent_id');
+
+            foreach ($parents as $parent) {
+                $ordered->push($parent);
+                if ($childrenByParent->has($parent->id)) {
+                    foreach ($childrenByParent->get($parent->id) as $child) {
+                        $ordered->push($child);
+                    }
+                }
+            }
+
+            foreach ($all as $item) {
+                if (!$ordered->contains('id', $item->id)) {
+                    $ordered->push($item);
+                }
+            }
+
+            $categories = $ordered;
         }
 
-        $categories = $query->get();
-        $parentCategories = Category::whereNull('parent_id')->orderBy('sort_order', 'asc')->get();
+        $parentCategories = Category::whereNull('parent_id')->orderBy('sort_order', 'asc')->orderBy('name', 'asc')->get();
 
         return view('admin.categories.index', compact('categories', 'parentCategories'));
     }
