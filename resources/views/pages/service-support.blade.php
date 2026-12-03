@@ -82,7 +82,7 @@
                     </div>
                     <div>
                         <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">Serial Number / Model Code</label>
-                        <input type="text" name="subject" placeholder="e.g. Operamed 3000 SN: DX-2026-09" class="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-300 text-xs focus:ring-2 focus:ring-blue-600 outline-none">
+                        <input type="text" name="subject" placeholder="Cell Master-3/ SN" class="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-300 text-xs focus:ring-2 focus:ring-blue-600 outline-none">
                     </div>
                 </div>
 
