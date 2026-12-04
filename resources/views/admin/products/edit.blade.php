@@ -217,7 +217,7 @@
                             onchange="previewImageFile(this, 'product_edit_preview')"
                             class="block w-full text-xs text-slate-500 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
                         >
-                        <span class="text-[10px] text-slate-400 block">Supports JPG, PNG, WebP, AVIF, SVG</span>
+                        <span class="text-[10px] text-slate-400 block">Supports JPG, PNG, WebP, AVIF, SVG (Server limit: {{ ini_get('upload_max_filesize') }})</span>
                     </div>
 
                     <!-- Option B: Image URL -->

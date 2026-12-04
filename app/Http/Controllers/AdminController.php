@@ -114,15 +114,47 @@ class AdminController extends Controller
     }
 
     /**
+     * Validate uploaded image extension safely even if php_fileinfo is unavailable.
+     */
+    protected function validateImageExtension(Request $request): ?string
+    {
+        if (isset($_FILES['image_file']['error']) && in_array($_FILES['image_file']['error'], [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)) {
+            $maxLimit = ini_get('upload_max_filesize') ?: '2M';
+            return "The uploaded image exceeds the server PHP upload limit ({$maxLimit}). Please upload a smaller image or use Image URL.";
+        }
+
+        if ($request->hasFile('image_file') && $request->file('image_file')->isValid()) {
+            $ext = strtolower($request->file('image_file')->getClientOriginalExtension());
+            $allowed = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'avif', 'svg', 'jfif', 'bmp'];
+            if ($ext !== '' && !in_array($ext, $allowed, true)) {
+                return 'Invalid image format. Allowed formats: JPG, PNG, WebP, GIF, AVIF, SVG.';
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Handle image upload from file or external URL.
      */
     protected function handleImageUpload(Request $request, string $folder, ?string $currentImage = null): ?string
     {
         if ($request->hasFile('image_file') && $request->file('image_file')->isValid()) {
             $file = $request->file('image_file');
-            $ext = $file->getClientOriginalExtension() ?: $file->guessExtension() ?: 'jpg';
+            $ext = strtolower($file->getClientOriginalExtension() ?: 'jpg');
             $filename = time() . '_' . Str::random(8) . '.' . $ext;
-            $destination = public_path('uploads/' . $folder);
+
+            $targetRoot = public_path();
+            $docRoot = $_SERVER['DOCUMENT_ROOT'] ?? '';
+            if ($docRoot !== '' && is_dir($docRoot) && file_exists($docRoot . DIRECTORY_SEPARATOR . 'index.php')) {
+                $realDoc = realpath($docRoot);
+                $realPub = realpath($targetRoot);
+                if ($realDoc !== false && $realDoc !== $realPub && is_writable($docRoot)) {
+                    $targetRoot = rtrim($docRoot, '/\\');
+                }
+            }
+
+            $destination = $targetRoot . DIRECTORY_SEPARATOR . 'uploads' . DIRECTORY_SEPARATOR . $folder;
             if (!file_exists($destination)) {
                 mkdir($destination, 0755, true);
             }
@@ -277,16 +309,20 @@ class AdminController extends Controller
      */
     public function storeProduct(Request $request): RedirectResponse
     {
+        if ($imgError = $this->validateImageExtension($request)) {
+            return back()->withInput()->withErrors(['image_file' => $imgError]);
+        }
+
         $validated = $request->validate([
             'name' => 'required|string|max:200',
             'model_code' => 'required|string|max:100',
             'category_id' => 'required|exists:categories,id',
             'subcategory_id' => 'nullable|exists:categories,id',
             'tagline' => 'nullable|string|max:255',
-            'short_description' => 'required|string|max:500',
+            'short_description' => 'required|string|max:2000',
             'description' => 'required|string',
             'status' => 'required|in:active,draft,discontinued',
-            'image_file' => 'nullable|file|mimes:jpg,jpeg,png,gif,webp,avif,svg|max:10240',
+            'image_file' => 'nullable|file|max:15360',
             'image_url' => 'nullable|string|max:1000',
             'certified_quality' => 'nullable|string|max:100',
             'regulatory_standard' => 'nullable|string|max:100',
@@ -373,16 +409,20 @@ class AdminController extends Controller
     {
         $product = Product::findOrFail($id);
 
+        if ($imgError = $this->validateImageExtension($request)) {
+            return back()->withInput()->withErrors(['image_file' => $imgError]);
+        }
+
         $validated = $request->validate([
             'name' => 'required|string|max:200',
             'model_code' => 'required|string|max:100',
             'category_id' => 'required|exists:categories,id',
             'subcategory_id' => 'nullable|exists:categories,id',
             'tagline' => 'nullable|string|max:255',
-            'short_description' => 'required|string|max:500',
+            'short_description' => 'required|string|max:2000',
             'description' => 'required|string',
             'status' => 'required|in:active,draft,discontinued',
-            'image_file' => 'nullable|file|mimes:jpg,jpeg,png,gif,webp,avif,svg|max:10240',
+            'image_file' => 'nullable|file|max:15360',
             'image_url' => 'nullable|string|max:1000',
             'certified_quality' => 'nullable|string|max:100',
             'regulatory_standard' => 'nullable|string|max:100',
