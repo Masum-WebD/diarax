@@ -118,9 +118,16 @@ class AdminController extends Controller
      */
     protected function validateImageExtension(Request $request): ?string
     {
-        if (isset($_FILES['image_file']['error']) && in_array($_FILES['image_file']['error'], [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)) {
+        $error = $_FILES['image_file']['error'] ?? UPLOAD_ERR_NO_FILE;
+        if ($error !== UPLOAD_ERR_OK && $error !== UPLOAD_ERR_NO_FILE) {
             $maxLimit = ini_get('upload_max_filesize') ?: '2M';
-            return "The uploaded image exceeds the server PHP upload limit ({$maxLimit}). Please upload a smaller image or use Image URL.";
+            return match ($error) {
+                UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE => "The uploaded image exceeds the server PHP upload limit ({$maxLimit}). Please upload a smaller image or use Image URL.",
+                UPLOAD_ERR_PARTIAL => 'The image was only partially uploaded. Please try again.',
+                UPLOAD_ERR_NO_TMP_DIR => 'Server error: Missing PHP temporary upload folder (upload_tmp_dir).',
+                UPLOAD_ERR_CANT_WRITE => 'Server error: Failed to write uploaded image to disk (permission issue).',
+                default => "Image upload failed with server error code ({$error}).",
+            };
         }
 
         if ($request->hasFile('image_file') && $request->file('image_file')->isValid()) {

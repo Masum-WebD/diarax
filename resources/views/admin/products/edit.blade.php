@@ -313,13 +313,52 @@
     }
 
     function previewImageFile(input, previewId) {
-        if (input.files && input.files[0]) {
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                document.getElementById(previewId).src = e.target.result;
-            };
-            reader.readAsDataURL(input.files[0]);
-        }
+        if (!input.files || !input.files[0]) return;
+        const file = input.files[0];
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            document.getElementById(previewId).src = e.target.result;
+
+            // Auto-compress large raster images (> 1.4 MB) to fit server upload limits cleanly
+            if (file.size > 1400 * 1024 && ['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+                const img = new Image();
+                img.onload = function() {
+                    const maxDim = 1600;
+                    let w = img.width;
+                    let h = img.height;
+                    if (w > maxDim || h > maxDim) {
+                        if (w >= h) {
+                            h = Math.round((h * maxDim) / w);
+                            w = maxDim;
+                        } else {
+                            w = Math.round((w * maxDim) / h);
+                            h = maxDim;
+                        }
+                    }
+                    const canvas = document.createElement('canvas');
+                    canvas.width = w;
+                    canvas.height = h;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, w, h);
+
+                    const outType = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
+                    canvas.toBlob(function(blob) {
+                        if (blob && blob.size < file.size) {
+                            const compressedFile = new File([blob], file.name.replace(/\.[^.]+$/, outType === 'image/png' ? '.png' : '.jpg'), {
+                                type: outType,
+                                lastModified: Date.now(),
+                            });
+                            const dt = new DataTransfer();
+                            dt.items.add(compressedFile);
+                            input.files = dt.files;
+                        }
+                    }, outType, 0.85);
+                };
+                img.src = e.target.result;
+            }
+        };
+        reader.readAsDataURL(file);
     }
 
     function previewImageUrl(url, previewId) {
