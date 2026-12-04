@@ -188,10 +188,11 @@
                     <!-- Option A: File Upload -->
                     <div class="p-3 bg-white rounded-xl border border-slate-200 space-y-1.5">
                         <span class="text-[11px] font-bold text-slate-700 block">Option 1: Upload from Computer</span>
+                        <input type="hidden" name="image_base64" id="image_base64" value="">
                         <input 
                             type="file" 
                             name="image_file" 
-                            accept="image/*" 
+                            accept="image/*,.webp,.avif,.svg" 
                             onchange="previewImageFile(this, 'product_preview')"
                             class="block w-full text-xs text-slate-500 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
                         >
@@ -290,15 +291,18 @@
     }
 
     function previewImageFile(input, previewId) {
-        if (!input.files || !input.files[0]) return;
+        const base64Input = document.getElementById('image_base64');
+        if (!input.files || !input.files[0]) {
+            if (base64Input) base64Input.value = '';
+            return;
+        }
         const file = input.files[0];
 
         const reader = new FileReader();
         reader.onload = function(e) {
             document.getElementById(previewId).src = e.target.result;
 
-            // Auto-compress large raster images (> 1.4 MB) to fit server upload limits cleanly
-            if (file.size > 1400 * 1024 && ['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+            if (['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/bmp'].includes(file.type)) {
                 const img = new Image();
                 img.onload = function() {
                     const maxDim = 1600;
@@ -320,17 +324,11 @@
                     ctx.drawImage(img, 0, 0, w, h);
 
                     const outType = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
-                    canvas.toBlob(function(blob) {
-                        if (blob && blob.size < file.size) {
-                            const compressedFile = new File([blob], file.name.replace(/\.[^.]+$/, outType === 'image/png' ? '.png' : '.jpg'), {
-                                type: outType,
-                                lastModified: Date.now(),
-                            });
-                            const dt = new DataTransfer();
-                            dt.items.add(compressedFile);
-                            input.files = dt.files;
-                        }
-                    }, outType, 0.85);
+                    const dataUrl = canvas.toDataURL(outType, 0.85);
+                    if (base64Input && dataUrl.startsWith('data:image/')) {
+                        base64Input.value = dataUrl;
+                        input.value = '';
+                    }
                 };
                 img.src = e.target.result;
             }
@@ -339,7 +337,9 @@
     }
 
     function previewImageUrl(url, previewId) {
+        const base64Input = document.getElementById('image_base64');
         if (url && url.length > 5) {
+            if (base64Input) base64Input.value = '';
             document.getElementById(previewId).src = url;
         }
     }

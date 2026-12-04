@@ -605,6 +605,28 @@ class MedicalPortalTest extends TestCase
         if (file_exists($uploadedPath)) {
             @unlink($uploadedPath);
         }
-        $fresh->update(['image' => $originalImage]);
+
+        // Also verify base64 image upload fallback (bypasses PHP upload_tmp_dir)
+        $tinyPngBase64 = 'data:image/png;base64,' . base64_encode(base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='));
+        $base64Resp = $this->actingAs($admin)->put('/admin/products/' . $product->id, [
+            'name' => $product->name,
+            'model_code' => $product->model_code,
+            'category_id' => $product->category_id,
+            'short_description' => $product->short_description,
+            'description' => $product->description ?: '<p>Technical specifications.</p>',
+            'status' => 'active',
+            'image_base64' => $tinyPngBase64,
+        ]);
+        $base64Resp->assertSessionHas('success');
+        $freshBase64 = $product->fresh();
+        $this->assertStringStartsWith('/uploads/products/', $freshBase64->image);
+        $this->assertStringEndsWith('.png', $freshBase64->image);
+
+        $base64Path = public_path(ltrim($freshBase64->image, '/'));
+        if (file_exists($base64Path)) {
+            @unlink($base64Path);
+        }
+
+        $freshBase64->update(['image' => $originalImage]);
     }
 }

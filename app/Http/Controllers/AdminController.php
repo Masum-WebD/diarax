@@ -169,6 +169,35 @@ class AdminController extends Controller
             return '/uploads/' . $folder . '/' . $filename;
         }
 
+        if ($request->filled('image_base64')) {
+            $dataUrl = (string) $request->input('image_base64');
+            if (preg_match('/^data:image\/(png|jpeg|jpg|webp|gif);base64,(.+)$/i', $dataUrl, $matches)) {
+                $ext = strtolower($matches[1]);
+                if ($ext === 'jpeg') {
+                    $ext = 'jpg';
+                }
+                $binary = base64_decode($matches[2], true);
+                if ($binary !== false) {
+                    $filename = time() . '_' . Str::random(8) . '.' . $ext;
+                    $targetRoot = public_path();
+                    $docRoot = $_SERVER['DOCUMENT_ROOT'] ?? '';
+                    if ($docRoot !== '' && is_dir($docRoot) && file_exists($docRoot . DIRECTORY_SEPARATOR . 'index.php')) {
+                        $realDoc = realpath($docRoot);
+                        $realPub = realpath($targetRoot);
+                        if ($realDoc !== false && $realDoc !== $realPub && is_writable($docRoot)) {
+                            $targetRoot = rtrim($docRoot, '/\\');
+                        }
+                    }
+                    $destination = $targetRoot . DIRECTORY_SEPARATOR . 'uploads' . DIRECTORY_SEPARATOR . $folder;
+                    if (!file_exists($destination)) {
+                        mkdir($destination, 0755, true);
+                    }
+                    file_put_contents($destination . DIRECTORY_SEPARATOR . $filename, $binary);
+                    return '/uploads/' . $folder . '/' . $filename;
+                }
+            }
+        }
+
         if ($request->filled('image_url')) {
             return trim((string) $request->input('image_url'));
         }
