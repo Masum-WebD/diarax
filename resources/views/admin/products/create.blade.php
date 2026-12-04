@@ -201,7 +201,7 @@
                     <div class="p-3 bg-white rounded-xl border border-slate-200 space-y-1.5">
                         <span class="text-[11px] font-bold text-slate-700 block">Option 2: Image Web URL</span>
                         <input 
-                            type="url" 
+                            type="text" 
                             name="image_url" 
                             value="{{ old('image_url') }}"
                             placeholder="https://images.unsplash.com/..." 

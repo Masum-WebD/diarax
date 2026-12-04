@@ -220,6 +220,22 @@
             </div>
         @endif
 
+        @if($errors->any())
+            <div class="bg-rose-50 border-b border-rose-200 text-rose-800 text-xs py-2.5 px-6 flex items-start justify-between gap-4">
+                <div class="space-y-0.5">
+                    <div class="font-bold">Please fix the following errors:</div>
+                    <ul class="list-disc list-inside space-y-0.5">
+                        @foreach($errors->all() as $err)
+                            <li>{{ $err }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+                <button type="button" onclick="this.parentElement.remove()" class="text-rose-500 hover:text-rose-700">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+        @endif
+
         <!-- Scrollable Main Content -->
         <main class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 bg-slate-50">
             @yield('content')

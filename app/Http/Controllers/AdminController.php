@@ -118,19 +118,20 @@ class AdminController extends Controller
      */
     protected function handleImageUpload(Request $request, string $folder, ?string $currentImage = null): ?string
     {
-        if ($request->hasFile('image_file')) {
+        if ($request->hasFile('image_file') && $request->file('image_file')->isValid()) {
             $file = $request->file('image_file');
-            $filename = time() . '_' . Str::random(8) . '.' . $file->getClientOriginalExtension();
+            $ext = $file->getClientOriginalExtension() ?: $file->guessExtension() ?: 'jpg';
+            $filename = time() . '_' . Str::random(8) . '.' . $ext;
             $destination = public_path('uploads/' . $folder);
             if (!file_exists($destination)) {
                 mkdir($destination, 0755, true);
             }
             $file->move($destination, $filename);
-            return asset('uploads/' . $folder . '/' . $filename);
+            return '/uploads/' . $folder . '/' . $filename;
         }
 
         if ($request->filled('image_url')) {
-            return $request->input('image_url');
+            return trim((string) $request->input('image_url'));
         }
 
         return $currentImage;
@@ -221,11 +222,19 @@ class AdminController extends Controller
     }
 
     /**
-     * Display medical products catalog list for management.
+     * Display medical products catalog list grouped by category.
      */
     public function products(Request $request): View
     {
-        $query = Product::with(['category', 'subcategory'])->orderBy('id', 'desc');
+        $query = Product::with(['category', 'subcategory'])
+            ->leftJoin('categories', 'products.category_id', '=', 'categories.id')
+            ->leftJoin('categories as subcats', 'products.subcategory_id', '=', 'subcats.id')
+            ->orderByRaw('COALESCE(categories.sort_order, 9999) ASC')
+            ->orderBy('categories.name', 'asc')
+            ->orderByRaw('COALESCE(subcats.sort_order, 9999) ASC')
+            ->orderBy('subcats.name', 'asc')
+            ->orderBy('products.id', 'asc')
+            ->select('products.*');
 
         if ($request->filled('category')) {
             $query->whereHas('category', function ($q) use ($request) {
@@ -242,8 +251,8 @@ class AdminController extends Controller
         if ($request->filled('search')) {
             $s = $request->input('search');
             $query->where(function ($q) use ($s) {
-                $q->where('name', 'like', "%{$s}%")
-                  ->orWhere('model_code', 'like', "%{$s}%");
+                $q->where('products.name', 'like', "%{$s}%")
+                  ->orWhere('products.model_code', 'like', "%{$s}%");
             });
         }
 
@@ -277,7 +286,7 @@ class AdminController extends Controller
             'short_description' => 'required|string|max:500',
             'description' => 'required|string',
             'status' => 'required|in:active,draft,discontinued',
-            'image_file' => 'nullable|image|max:8192',
+            'image_file' => 'nullable|file|mimes:jpg,jpeg,png,gif,webp,avif,svg|max:10240',
             'image_url' => 'nullable|string|max:1000',
             'certified_quality' => 'nullable|string|max:100',
             'regulatory_standard' => 'nullable|string|max:100',
@@ -373,7 +382,7 @@ class AdminController extends Controller
             'short_description' => 'required|string|max:500',
             'description' => 'required|string',
             'status' => 'required|in:active,draft,discontinued',
-            'image_file' => 'nullable|image|max:8192',
+            'image_file' => 'nullable|file|mimes:jpg,jpeg,png,gif,webp,avif,svg|max:10240',
             'image_url' => 'nullable|string|max:1000',
             'certified_quality' => 'nullable|string|max:100',
             'regulatory_standard' => 'nullable|string|max:100',

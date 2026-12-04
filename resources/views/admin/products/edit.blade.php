@@ -213,20 +213,21 @@
                         <input 
                             type="file" 
                             name="image_file" 
-                            accept="image/*" 
+                            accept="image/*,.webp,.avif,.svg" 
                             onchange="previewImageFile(this, 'product_edit_preview')"
                             class="block w-full text-xs text-slate-500 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
                         >
+                        <span class="text-[10px] text-slate-400 block">Supports JPG, PNG, WebP, AVIF, SVG</span>
                     </div>
 
                     <!-- Option B: Image URL -->
                     <div class="p-3 bg-white rounded-xl border border-slate-200 space-y-1.5">
                         <span class="text-[11px] font-bold text-slate-700 block">Option 2: Replace via URL</span>
                         <input 
-                            type="url" 
+                            type="text" 
                             name="image_url" 
-                            value="{{ old('image_url', $product->image && str_starts_with($product->image, 'http') ? $product->image : '') }}"
-                            placeholder="https://images.unsplash.com/..." 
+                            value="{{ old('image_url') }}"
+                            placeholder="Leave blank to keep current, or paste new URL" 
                             oninput="previewImageUrl(this.value, 'product_edit_preview')"
                             class="w-full px-2.5 py-1 text-xs rounded-lg border border-slate-300 focus:ring-1 focus:ring-blue-600 focus:outline-none font-mono"
                         >
@@ -236,8 +237,8 @@
                 <!-- Preview Thumbnail -->
                 <div class="pt-1 flex items-center space-x-3">
                     <span class="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">Current Image:</span>
-                    <div class="w-20 h-20 rounded-xl bg-slate-200 overflow-hidden border border-slate-300 shadow-2xs">
-                        <img id="product_edit_preview" src="{{ $product->image }}" alt="Preview" class="w-full h-full object-cover">
+                    <div class="w-20 h-20 rounded-xl bg-white overflow-hidden border border-slate-300 shadow-2xs flex items-center justify-center">
+                        <img id="product_edit_preview" src="{{ $product->image }}" alt="Preview" class="w-full h-full object-contain">
                     </div>
                 </div>
             </div>

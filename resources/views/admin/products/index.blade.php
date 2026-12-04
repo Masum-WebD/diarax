@@ -64,6 +64,7 @@
             <table class="w-full text-left text-xs">
                 <thead class="bg-slate-50 text-slate-500 uppercase tracking-wider text-[10px] border-b border-slate-100">
                     <tr>
+                        <th class="py-3 px-4 w-12 text-center">SL</th>
                         <th class="py-3 px-4">Device Preview</th>
                         <th class="py-3 px-4">Model Code</th>
                         <th class="py-3 px-4">Product Name</th>
@@ -76,9 +77,12 @@
                 <tbody class="divide-y divide-slate-100 text-slate-700">
                     @forelse($products as $prod)
                         <tr class="hover:bg-slate-50/70 transition">
+                            <td class="py-3 px-4 text-center font-mono font-bold text-slate-400">
+                                {{ ($products->firstItem() ?? 1) + $loop->index }}
+                            </td>
                             <td class="py-3 px-4">
-                                <div class="w-12 h-12 rounded-lg bg-slate-100 overflow-hidden border border-slate-200 flex-shrink-0">
-                                    <img src="{{ $prod->image }}" alt="{{ $prod->name }}" class="w-full h-full object-cover">
+                                <div class="w-12 h-12 rounded-lg bg-white overflow-hidden border border-slate-200 flex-shrink-0 flex items-center justify-center">
+                                    <img src="{{ $prod->image }}" alt="{{ $prod->name }}" class="w-full h-full object-contain">
                                 </div>
                             </td>
                             <td class="py-3 px-4 font-mono font-bold text-blue-700">
@@ -135,7 +139,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="py-8 text-center text-slate-400">
+                            <td colspan="8" class="py-8 text-center text-slate-400">
                                 No products found matching your search.
                             </td>
                         </tr>

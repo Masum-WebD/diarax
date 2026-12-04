@@ -7,6 +7,7 @@ use App\Models\Product;
 use App\Models\Solution;
 use App\Models\Inquiry;
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
 use Tests\TestCase;
 
 class MedicalPortalTest extends TestCase
@@ -564,5 +565,46 @@ class MedicalPortalTest extends TestCase
         $subA->delete();
         $parentB->delete();
         $parentA->delete();
+    }
+
+    public function test_admin_products_serial_category_ordering_and_image_replacement(): void
+    {
+        $admin = User::first() ?? User::create([
+            'name' => 'Test Admin',
+            'email' => 'testadmin@diarax.com',
+            'password' => bcrypt('password'),
+        ]);
+
+        // Admin products index renders SL column
+        $indexResp = $this->actingAs($admin)->get('/admin/products');
+        $indexResp->assertStatus(200);
+        $indexResp->assertSee('SL');
+
+        // Product edit image upload replacement test
+        $product = Product::first();
+        $this->assertNotNull($product);
+        $originalImage = $product->image;
+
+        $fakeImage = UploadedFile::fake()->image('replacement-device.jpg', 600, 400);
+        $updateResp = $this->actingAs($admin)->put('/admin/products/' . $product->id, [
+            'name' => $product->name,
+            'model_code' => $product->model_code,
+            'category_id' => $product->category_id,
+            'short_description' => $product->short_description,
+            'description' => $product->description ?: '<p>Technical specifications.</p>',
+            'status' => 'active',
+            'image_file' => $fakeImage,
+        ]);
+
+        $updateResp->assertSessionHas('success');
+        $fresh = $product->fresh();
+        $this->assertStringStartsWith('/uploads/products/', $fresh->image);
+
+        // Clean up uploaded fake file and restore original image
+        $uploadedPath = public_path(ltrim($fresh->image, '/'));
+        if (file_exists($uploadedPath)) {
+            @unlink($uploadedPath);
+        }
+        $fresh->update(['image' => $originalImage]);
     }
 }
