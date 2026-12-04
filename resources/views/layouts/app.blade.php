@@ -7,6 +7,21 @@
 
     <title>@yield('title', 'DIARAX | Medical Technology & Hospital Solutions')</title>
     <meta name="description" content="@yield('meta_description', 'DIARAX — Leading manufacturer of surgical tables, anesthesia workstations, ICU ventilators, patient monitors, and turnkey hospital equipping solutions.')">
+    <meta name="application-name" content="DIARAX">
+    <meta property="og:site_name" content="DIARAX">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="@yield('title', 'DIARAX | Medical Technology & Hospital Solutions')">
+    <meta property="og:description" content="@yield('meta_description', 'DIARAX — Leading manufacturer of surgical tables, anesthesia workstations, ICU ventilators, patient monitors, and turnkey hospital equipping solutions.')">
+    <meta property="og:url" content="{{ url()->current() }}">
+    <link rel="canonical" href="{{ url()->current() }}">
+    <script type="application/ld+json">
+        {!! json_encode([
+            '@context' => 'https://schema.org',
+            '@type' => 'WebSite',
+            'name' => 'DIARAX',
+            'url' => url('/'),
+        ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}
+    </script>
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
