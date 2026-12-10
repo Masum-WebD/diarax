@@ -118,6 +118,10 @@ class AdminController extends Controller
      */
     protected function validateImageExtension(Request $request): ?string
     {
+        if ($request->filled('image_base64')) {
+            return null;
+        }
+
         $error = $_FILES['image_file']['error'] ?? UPLOAD_ERR_NO_FILE;
         if ($error !== UPLOAD_ERR_OK && $error !== UPLOAD_ERR_NO_FILE) {
             $maxLimit = ini_get('upload_max_filesize') ?: '2M';
@@ -146,35 +150,14 @@ class AdminController extends Controller
      */
     protected function handleImageUpload(Request $request, string $folder, ?string $currentImage = null): ?string
     {
-        if ($request->hasFile('image_file') && $request->file('image_file')->isValid()) {
-            $file = $request->file('image_file');
-            $ext = strtolower($file->getClientOriginalExtension() ?: 'jpg');
-            $filename = time() . '_' . Str::random(8) . '.' . $ext;
-
-            $targetRoot = public_path();
-            $docRoot = $_SERVER['DOCUMENT_ROOT'] ?? '';
-            if ($docRoot !== '' && is_dir($docRoot) && file_exists($docRoot . DIRECTORY_SEPARATOR . 'index.php')) {
-                $realDoc = realpath($docRoot);
-                $realPub = realpath($targetRoot);
-                if ($realDoc !== false && $realDoc !== $realPub && is_writable($docRoot)) {
-                    $targetRoot = rtrim($docRoot, '/\\');
-                }
-            }
-
-            $destination = $targetRoot . DIRECTORY_SEPARATOR . 'uploads' . DIRECTORY_SEPARATOR . $folder;
-            if (!file_exists($destination)) {
-                mkdir($destination, 0755, true);
-            }
-            $file->move($destination, $filename);
-            return '/uploads/' . $folder . '/' . $filename;
-        }
-
         if ($request->filled('image_base64')) {
             $dataUrl = (string) $request->input('image_base64');
-            if (preg_match('/^data:image\/(png|jpeg|jpg|webp|gif);base64,(.+)$/i', $dataUrl, $matches)) {
+            if (preg_match('/^data:image\/(png|jpeg|jpg|webp|gif|svg\+xml);base64,(.+)$/i', $dataUrl, $matches)) {
                 $ext = strtolower($matches[1]);
                 if ($ext === 'jpeg') {
                     $ext = 'jpg';
+                } elseif ($ext === 'svg+xml') {
+                    $ext = 'svg';
                 }
                 $binary = base64_decode($matches[2], true);
                 if ($binary !== false) {
@@ -196,6 +179,29 @@ class AdminController extends Controller
                     return '/uploads/' . $folder . '/' . $filename;
                 }
             }
+        }
+
+        if ($request->hasFile('image_file') && $request->file('image_file')->isValid()) {
+            $file = $request->file('image_file');
+            $ext = strtolower($file->getClientOriginalExtension() ?: 'jpg');
+            $filename = time() . '_' . Str::random(8) . '.' . $ext;
+
+            $targetRoot = public_path();
+            $docRoot = $_SERVER['DOCUMENT_ROOT'] ?? '';
+            if ($docRoot !== '' && is_dir($docRoot) && file_exists($docRoot . DIRECTORY_SEPARATOR . 'index.php')) {
+                $realDoc = realpath($docRoot);
+                $realPub = realpath($targetRoot);
+                if ($realDoc !== false && $realDoc !== $realPub && is_writable($docRoot)) {
+                    $targetRoot = rtrim($docRoot, '/\\');
+                }
+            }
+
+            $destination = $targetRoot . DIRECTORY_SEPARATOR . 'uploads' . DIRECTORY_SEPARATOR . $folder;
+            if (!file_exists($destination)) {
+                mkdir($destination, 0755, true);
+            }
+            $file->move($destination, $filename);
+            return '/uploads/' . $folder . '/' . $filename;
         }
 
         if ($request->filled('image_url')) {
@@ -226,7 +232,6 @@ class AdminController extends Controller
             'badge' => 'nullable|string|max:255',
             'sort_order' => 'nullable|integer',
             'status' => 'required|in:active,draft',
-            'image_file' => 'nullable|image|max:8192',
             'image_url' => 'nullable|string|max:1000',
         ]);
 
@@ -260,7 +265,6 @@ class AdminController extends Controller
             'badge' => 'nullable|string|max:255',
             'sort_order' => 'nullable|integer',
             'status' => 'required|in:active,draft',
-            'image_file' => 'nullable|image|max:8192',
             'image_url' => 'nullable|string|max:1000',
         ]);
 
@@ -358,7 +362,6 @@ class AdminController extends Controller
             'short_description' => 'required|string|max:2000',
             'description' => 'required|string',
             'status' => 'required|in:active,draft,discontinued',
-            'image_file' => 'nullable|file|max:15360',
             'image_url' => 'nullable|string|max:1000',
             'certified_quality' => 'nullable|string|max:100',
             'regulatory_standard' => 'nullable|string|max:100',
@@ -458,7 +461,6 @@ class AdminController extends Controller
             'short_description' => 'required|string|max:2000',
             'description' => 'required|string',
             'status' => 'required|in:active,draft,discontinued',
-            'image_file' => 'nullable|file|max:15360',
             'image_url' => 'nullable|string|max:1000',
             'certified_quality' => 'nullable|string|max:100',
             'regulatory_standard' => 'nullable|string|max:100',
@@ -749,7 +751,24 @@ class AdminController extends Controller
             $query->where('inquiry_type', $request->input('type'));
         }
 
-        $inquiries = $query->paginate(15)->withQueryString();
+        if ($request->filled('search')) {
+            $s = trim((string) $request->input('search'));
+            $query->where(function ($q) use ($s) {
+                $q->where('full_name', 'like', "%{$s}%")
+                    ->orWhere('email', 'like', "%{$s}%")
+                    ->orWhere('phone', 'like', "%{$s}%")
+                    ->orWhere('organization', 'like', "%{$s}%")
+                    ->orWhere('subject', 'like', "%{$s}%")
+                    ->orWhere('message', 'like', "%{$s}%");
+            });
+        }
+
+        $perPage = (int) $request->input('per_page', 15);
+        if (!in_array($perPage, [10, 15, 25, 50], true)) {
+            $perPage = 15;
+        }
+
+        $inquiries = $query->paginate($perPage)->withQueryString();
 
         return view('admin.inquiries', compact('inquiries'));
     }
@@ -770,6 +789,42 @@ class AdminController extends Controller
         ]);
 
         return back()->with('success', "Inquiry #{$inquiry->id} status updated to {$inquiry->status}.");
+    }
+
+    /**
+     * Update inquiry details.
+     */
+    public function updateInquiry(Request $request, int $id): RedirectResponse
+    {
+        $inquiry = Inquiry::findOrFail($id);
+
+        $validated = $request->validate([
+            'full_name' => 'required|string|max:255',
+            'email' => 'required|email|max:255',
+            'phone' => 'nullable|string|max:100',
+            'organization' => 'nullable|string|max:255',
+            'country' => 'nullable|string|max:100',
+            'inquiry_type' => 'required|in:quote,general,support',
+            'subject' => 'nullable|string|max:255',
+            'message' => 'required|string|max:5000',
+            'status' => 'required|in:new,reviewed,contacted,closed',
+        ]);
+
+        $inquiry->update($validated);
+
+        return redirect()->route('admin.inquiries', $request->only(['status', 'type', 'search', 'per_page', 'page']))
+            ->with('success', "Inquiry #{$inquiry->id} updated successfully.");
+    }
+
+    /**
+     * Delete an inquiry.
+     */
+    public function destroyInquiry(int $id): RedirectResponse
+    {
+        $inquiry = Inquiry::findOrFail($id);
+        $inquiry->delete();
+
+        return back()->with('success', "Inquiry #{$id} deleted successfully.");
     }
 
     /**
@@ -837,7 +892,6 @@ class AdminController extends Controller
             'short_description' => 'nullable|string|max:500',
             'icon' => 'nullable|string|max:100',
             'sort_order' => 'nullable|integer',
-            'image_file' => 'nullable|image|max:8192',
             'image_url' => 'nullable|string|max:1000',
         ]);
 
@@ -875,7 +929,6 @@ class AdminController extends Controller
             'short_description' => 'nullable|string|max:500',
             'icon' => 'nullable|string|max:100',
             'sort_order' => 'nullable|integer',
-            'image_file' => 'nullable|image|max:8192',
             'image_url' => 'nullable|string|max:1000',
         ]);
 
@@ -942,7 +995,6 @@ class AdminController extends Controller
             'message' => 'required|string|max:1500',
             'button_text' => 'nullable|string|max:100',
             'button_link' => 'nullable|string|max:255',
-            'image_file' => 'nullable|image|max:8192',
             'image_url' => 'nullable|string|max:1000',
         ]);
 
@@ -995,7 +1047,6 @@ class AdminController extends Controller
             'location' => 'nullable|string|max:255',
             'summary' => 'nullable|string|max:1000',
             'content' => 'nullable|string',
-            'image_file' => 'nullable|image|max:8192',
             'image_url' => 'nullable|string|max:1000',
         ]);
 
@@ -1041,7 +1092,6 @@ class AdminController extends Controller
             'location' => 'nullable|string|max:255',
             'summary' => 'nullable|string|max:1000',
             'content' => 'nullable|string',
-            'image_file' => 'nullable|image|max:8192',
             'image_url' => 'nullable|string|max:1000',
         ]);
 

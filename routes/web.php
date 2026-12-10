@@ -5,6 +5,7 @@ use App\Http\Controllers\ProductController;
 use App\Http\Controllers\InquiryController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AdminAuthController;
+use App\Http\Controllers\ErpController;
 use Illuminate\Support\Facades\Route;
 
 // Public Website Routes
@@ -73,15 +74,52 @@ Route::prefix('admin')->name('admin.')->middleware('auth')->group(function () {
     Route::put('/news-gallery/{id}', [AdminController::class, 'updateNewsArticle'])->name('news.update');
     Route::delete('/news-gallery/{id}', [AdminController::class, 'destroyNewsArticle'])->name('news.destroy');
 
-    // 5. Purchases Module
-    Route::get('/purchases', [AdminController::class, 'purchases'])->name('purchases.index');
-    Route::post('/purchases', [AdminController::class, 'storePurchase'])->name('purchases.store');
+    // 5. Purchases Module (ERP)
+    Route::get('/purchases', [ErpController::class, 'purchases'])->name('purchases.index');
+    Route::post('/purchases', [ErpController::class, 'storePurchase'])->name('purchases.store');
+    Route::put('/purchases/{id}', [ErpController::class, 'updatePurchase'])->name('purchases.update');
+    Route::delete('/purchases/{id}', [ErpController::class, 'destroyPurchase'])->name('purchases.destroy');
 
-    // 6. Sales Module
-    Route::get('/sales', [AdminController::class, 'sales'])->name('sales.index');
-    Route::post('/sales', [AdminController::class, 'storeSale'])->name('sales.store');
+    // 6. Sales Module (ERP + Invoice + Warranty + Commission)
+    Route::get('/sales', [ErpController::class, 'sales'])->name('sales.index');
+    Route::post('/sales', [ErpController::class, 'storeSale'])->name('sales.store');
+    Route::put('/sales/{id}', [ErpController::class, 'updateSale'])->name('sales.update');
+    Route::delete('/sales/{id}', [ErpController::class, 'destroySale'])->name('sales.destroy');
+    Route::get('/sales/{id}/invoice', [ErpController::class, 'saleInvoice'])->name('sales.invoice');
+    Route::get('/sales/{id}/warranty', [ErpController::class, 'saleWarranty'])->name('sales.warranty');
+
+    // 7. ERP Master Data: Customers, Area MKT/RFFM/RFFT, Suppliers, ERP Products
+    Route::get('/customers', [ErpController::class, 'customers'])->name('customers.index');
+    Route::post('/customers', [ErpController::class, 'storeCustomer'])->name('customers.store');
+    Route::put('/customers/{id}', [ErpController::class, 'updateCustomer'])->name('customers.update');
+    Route::delete('/customers/{id}', [ErpController::class, 'destroyCustomer'])->name('customers.destroy');
+
+    Route::get('/area-agents/{type?}', [ErpController::class, 'areaAgents'])->name('area-agents.index');
+    Route::post('/area-agents', [ErpController::class, 'storeAreaAgent'])->name('area-agents.store');
+    Route::put('/area-agents/{id}', [ErpController::class, 'updateAreaAgent'])->name('area-agents.update');
+    Route::delete('/area-agents/{id}', [ErpController::class, 'destroyAreaAgent'])->name('area-agents.destroy');
+
+    Route::get('/suppliers', [ErpController::class, 'suppliers'])->name('suppliers.index');
+    Route::post('/suppliers', [ErpController::class, 'storeSupplier'])->name('suppliers.store');
+    Route::put('/suppliers/{id}', [ErpController::class, 'updateSupplier'])->name('suppliers.update');
+    Route::delete('/suppliers/{id}', [ErpController::class, 'destroySupplier'])->name('suppliers.destroy');
+
+    Route::get('/erp-products', [ErpController::class, 'erpProducts'])->name('erp-products.index');
+    Route::post('/erp-products', [ErpController::class, 'storeErpProduct'])->name('erp-products.store');
+    Route::put('/erp-products/{id}', [ErpController::class, 'updateErpProduct'])->name('erp-products.update');
+    Route::delete('/erp-products/{id}', [ErpController::class, 'destroyErpProduct'])->name('erp-products.destroy');
+
+    // 8. Global Search & Reports + Field Inquiry
+    Route::get('/erp-search', [ErpController::class, 'search'])->name('erp.search');
+    Route::get('/reports', [ErpController::class, 'reports'])->name('reports.index');
+    Route::get('/erp-settings', [ErpController::class, 'invoiceSettings'])->name('erp.settings');
+    Route::post('/erp-settings', [ErpController::class, 'updateInvoiceSettings'])->name('erp.settings.update');
+    Route::post('/field-inquiries', [ErpController::class, 'storeFieldInquiry'])->name('field-inquiries.store');
+    Route::delete('/field-inquiries/{id}', [ErpController::class, 'destroyFieldInquiry'])->name('field-inquiries.destroy');
 
     // Inquiries & Quotes
     Route::get('/inquiries', [AdminController::class, 'inquiries'])->name('inquiries');
     Route::post('/inquiries/{id}/status', [AdminController::class, 'updateStatus'])->name('inquiries.status');
+    Route::put('/inquiries/{id}', [AdminController::class, 'updateInquiry'])->name('inquiries.update');
+    Route::delete('/inquiries/{id}', [AdminController::class, 'destroyInquiry'])->name('inquiries.destroy');
 });

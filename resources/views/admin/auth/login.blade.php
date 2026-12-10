@@ -1,138 +1,201 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="h-full bg-slate-50">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="h-full">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <title>Admin Login &bull; DIARAX</title>
-
-    <!-- Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
-
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <title>Management Information System &bull; Biomedical Trade</title>
 
     <style>
-        body {
-            font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+        * {
+            box-sizing: border-box;
         }
-        .font-heading {
-            font-family: 'Space Grotesk', sans-serif;
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background-color: #e2e6ea;
+            font-family: Tahoma, Arial, Helvetica, sans-serif;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            color: #111827;
+        }
+        .mis-wrapper {
+            width: 100%;
+            max-width: 680px;
+            text-align: center;
+        }
+        .mis-logo {
+            display: inline-block;
+            margin-bottom: 12px;
+        }
+        .mis-logo img {
+            max-width: 440px;
+            width: 100%;
+            height: auto;
+            display: block;
+            margin: 0 auto;
+        }
+        .mis-heading {
+            font-family: Georgia, "Times New Roman", Times, serif;
+            font-style: italic;
+            font-weight: 700;
+            font-size: 26px;
+            color: #0e8a9c;
+            margin: 4px 0 18px;
+            letter-spacing: 0.3px;
+        }
+        .mis-alert {
+            max-width: 500px;
+            margin: 0 auto 14px;
+            padding: 10px 14px;
+            border-radius: 4px;
+            font-size: 13px;
+            text-align: left;
+        }
+        .mis-alert-error {
+            background: #fee2e2;
+            border: 1px solid #ef4444;
+            color: #991b1b;
+        }
+        .mis-alert-success {
+            background: #dcfce7;
+            border: 1px solid #22c55e;
+            color: #166534;
+        }
+        .mis-panel {
+            max-width: 500px;
+            margin: 0 auto;
+            background-color: #7fd0eb;
+            padding: 36px 38px 30px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+        }
+        .mis-row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 16px;
+            gap: 16px;
+        }
+        .mis-label {
+            width: 110px;
+            text-align: left;
+            font-style: italic;
+            font-size: 14px;
+            color: #111827;
+            flex-shrink: 0;
+        }
+        .mis-input {
+            flex: 1;
+            height: 28px;
+            padding: 4px 8px;
+            border: 1px solid #7f9db9;
+            background: #ffffff;
+            font-size: 13px;
+            color: #111827;
+            outline: none;
+        }
+        .mis-input:focus {
+            border-color: #0369a1;
+            box-shadow: 0 0 0 2px rgba(3, 105, 161, 0.18);
+        }
+        .mis-buttons {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-left: 126px;
+            margin-top: 8px;
+        }
+        .mis-btn {
+            min-width: 68px;
+            height: 28px;
+            padding: 0 14px;
+            font-family: Tahoma, Arial, sans-serif;
+            font-style: italic;
+            font-size: 13px;
+            color: #111827;
+            background: linear-gradient(to bottom, #f8fafc 0%, #dbe4ee 100%);
+            border: 1px solid #707070;
+            border-radius: 3px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .mis-btn:hover {
+            background: linear-gradient(to bottom, #ffffff 0%, #cbd5e1 100%);
+        }
+        .mis-btn:active {
+            background: #cbd5e1;
+        }
+        @media (max-width: 520px) {
+            .mis-panel { padding: 24px 18px; }
+            .mis-row { flex-direction: column; align-items: stretch; gap: 6px; }
+            .mis-label { width: auto; }
+            .mis-buttons { margin-left: 0; justify-content: center; }
         }
     </style>
 </head>
-<body class="h-full flex flex-col justify-center py-12 sm:px-6 lg:px-8 bg-slate-50 text-slate-800 antialiased">
+<body>
+    <div class="mis-wrapper">
+        <a href="{{ route('home') }}" class="mis-logo" title="Biomedical Trade Management Information System">
+            <img src="{{ asset('images/biomedical-trade-logo.png') }}" alt="Biomedical Trade Logo">
+        </a>
 
-    <div class="sm:mx-auto sm:w-full sm:max-w-md">
-        <!-- Logo -->
-        <div class="flex justify-center">
-            <a href="{{ route('home') }}" class="group">
-                <img src="{{ asset('images/logo.png') }}" alt="DIARAX" class="h-8 w-auto object-contain">
-            </a>
-        </div>
-        <h2 class="mt-4 text-center font-heading text-2xl font-bold tracking-tight text-slate-900">
-            Medical Admin Portal
-        </h2>
-        <p class="mt-1 text-center text-xs text-slate-500">
-            Sign in to manage Banners, Products, Purchases, and Sales
-        </p>
+        <h1 class="mis-heading">Management Information System</h1>
+
+        @if(session('success'))
+            <div class="mis-alert mis-alert-success">
+                {{ session('success') }}
+            </div>
+        @endif
+
+        @if($errors->any())
+            <div class="mis-alert mis-alert-error">
+                @foreach($errors->all() as $error)
+                    <div>{{ $error }}</div>
+                @endforeach
+            </div>
+        @endif
+
+        <form class="mis-panel" action="{{ route('admin.login.submit') }}" method="POST">
+            @csrf
+
+            <div class="mis-row">
+                <label for="email" class="mis-label">User Name</label>
+                <input
+                    id="email"
+                    name="email"
+                    type="email"
+                    autocomplete="username"
+                    required
+                    value="{{ old('email') }}"
+                    placeholder="Enter admin email"
+                    class="mis-input"
+                >
+            </div>
+
+            <div class="mis-row">
+                <label for="password" class="mis-label">Password</label>
+                <input
+                    id="password"
+                    name="password"
+                    type="password"
+                    autocomplete="current-password"
+                    required
+                    placeholder="Enter password"
+                    class="mis-input"
+                >
+            </div>
+
+            <div class="mis-buttons">
+                <button type="submit" class="mis-btn">Login</button>
+                <button type="reset" class="mis-btn">Reset</button>
+                <a href="{{ route('home') }}" class="mis-btn">Exit</a>
+            </div>
+        </form>
     </div>
-
-    <div class="mt-6 sm:mx-auto sm:w-full sm:max-w-md px-4 sm:px-0">
-        <div class="bg-white py-8 px-6 shadow-sm border border-slate-200 rounded-3xl sm:px-10">
-
-            @if(session('success'))
-                <div class="mb-4 rounded-xl bg-emerald-50 p-3 text-xs font-semibold text-emerald-800 border border-emerald-200 flex items-center">
-                    <svg class="w-4 h-4 mr-2 text-emerald-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-                    <span>{{ session('success') }}</span>
-                </div>
-            @endif
-
-            @if($errors->any())
-                <div class="mb-4 rounded-xl bg-rose-50 p-3 text-xs font-semibold text-rose-800 border border-rose-200">
-                    <ul class="list-disc list-inside space-y-1">
-                        @foreach($errors->all() as $error)
-                            <li>{{ $error }}</li>
-                        @endforeach
-                    </ul>
-                </div>
-            @endif
-
-            <form class="space-y-4" action="{{ route('admin.login.submit') }}" method="POST">
-                @csrf
-
-                <div>
-                    <label for="email" class="block text-xs font-bold uppercase tracking-wider text-slate-700">
-                        Admin Email
-                    </label>
-                    <div class="mt-1">
-                        <input 
-                            id="email" 
-                            name="email" 
-                            type="email" 
-                            autocomplete="email" 
-                            required 
-                            value="{{ old('email') }}" 
-                            placeholder="name@diarax.com"
-                            class="block w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-xs text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20 bg-slate-50 focus:bg-white"
-                        >
-                    </div>
-                </div>
-
-                <div>
-                    <label for="password" class="block text-xs font-bold uppercase tracking-wider text-slate-700">
-                        Password
-                    </label>
-                    <div class="mt-1">
-                        <input 
-                            id="password" 
-                            name="password" 
-                            type="password" 
-                            autocomplete="current-password" 
-                            required 
-                            placeholder="Enter your password"
-                            class="block w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-xs text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20 bg-slate-50 focus:bg-white"
-                        >
-                    </div>
-                </div>
-
-                <div class="flex items-center justify-between text-xs">
-                    <div class="flex items-center">
-                        <input 
-                            id="remember" 
-                            name="remember" 
-                            type="checkbox" 
-                            class="h-4 w-4 rounded border-slate-300 text-blue-700 focus:ring-blue-600"
-                        >
-                        <label for="remember" class="ml-2 block text-slate-600 font-medium">
-                            Remember me
-                        </label>
-                    </div>
-                    <span class="text-[11px] text-slate-400">Security: Session Auth</span>
-                </div>
-
-                <div>
-                    <button 
-                        type="submit" 
-                        class="flex w-full justify-center rounded-xl bg-blue-700 px-4 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 transition"
-                    >
-                        Sign In to Admin Dashboard &rarr;
-                    </button>
-                </div>
-            </form>
-
-        </div>
-
-        <div class="mt-6 text-center">
-            <a href="{{ route('home') }}" class="text-xs font-semibold text-blue-700 hover:text-blue-800 inline-flex items-center">
-                <svg class="w-3.5 h-3.5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
-                <span>Return to DIARAX Website</span>
-            </a>
-        </div>
-    </div>
-
 </body>
 </html>
-

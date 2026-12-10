@@ -132,7 +132,7 @@ class MedicalPortalTest extends TestCase
         // Login page loads successfully
         $loginResponse = $this->get('/admin/login');
         $loginResponse->assertStatus(200);
-        $loginResponse->assertSee('Medical Admin Portal');
+        $loginResponse->assertSee('Management Information System');
 
         // Authenticated admin user access
         $admin = \App\Models\User::first() ?? \App\Models\User::create([
@@ -628,5 +628,315 @@ class MedicalPortalTest extends TestCase
         }
 
         $freshBase64->update(['image' => $originalImage]);
+    }
+
+    public function test_erp_trade_system_end_to_end(): void
+    {
+        $admin = User::first() ?? User::factory()->create();
+
+        // Ensure clean state for repeatable runs
+        \App\Models\FieldInquiry::where('hospital_name', 'Test Clinic Barishal')->delete();
+        \App\Models\Sale::whereIn('invoice_no', ['INV-TST-0001', 'INV-TST-0002'])->delete();
+        \App\Models\Purchase::where('supplier_bill_no', 'BILL-TST-01')->delete();
+        \App\Models\ErpProduct::where('product_code', 'PRD-TST-001')->each(function ($p) {
+            if ($p->image) {
+                @unlink(public_path(ltrim($p->image, '/')));
+            }
+            $p->delete();
+        });
+        \App\Models\Supplier::where('supplier_id', 'SUP-TST-001')->delete();
+        \App\Models\Customer::where('customer_id', 'CUST-TST-001')->delete();
+        \App\Models\AreaAgent::whereIn('code', ['MKT-TST-01', 'RFFM-TST-01', 'RFFT-TST-01'])->delete();
+
+        // 1. Area Agents (Percentage & Fixed Commission)
+        $this->actingAs($admin)->post(route('admin.area-agents.store'), [
+            'type' => 'mkt',
+            'code' => 'MKT-TST-01',
+            'name' => 'Test MKT Agent',
+            'designation' => 'Area MKT',
+            'contact_number' => '01700000001',
+            'commission_type' => 'percentage',
+            'commission_value' => 5,
+        ])->assertSessionHas('success');
+
+        $this->actingAs($admin)->post(route('admin.area-agents.store'), [
+            'type' => 'rffm',
+            'code' => 'RFFM-TST-01',
+            'name' => 'Test RFFM Manager',
+            'designation' => 'Area RFFM',
+            'contact_number' => '01700000002',
+            'commission_type' => 'fixed',
+            'commission_value' => 2500,
+        ])->assertSessionHas('success');
+
+        $this->actingAs($admin)->post(route('admin.area-agents.store'), [
+            'type' => 'rfft',
+            'code' => 'RFFT-TST-01',
+            'name' => 'Test RFFT Tech',
+            'designation' => 'Area RFFT',
+            'contact_number' => '01700000003',
+            'commission_type' => 'percentage',
+            'commission_value' => 2,
+        ])->assertSessionHas('success');
+
+        $mkt = \App\Models\AreaAgent::where('code', 'MKT-TST-01')->firstOrFail();
+        $rffm = \App\Models\AreaAgent::where('code', 'RFFM-TST-01')->firstOrFail();
+        $rfft = \App\Models\AreaAgent::where('code', 'RFFT-TST-01')->firstOrFail();
+
+        // 2. Customer with AREA MKT/RFFM/RFFT referrals
+        $this->actingAs($admin)->post(route('admin.customers.store'), [
+            'customer_id' => 'CUST-TST-001',
+            'customer_name' => 'Test Diagnostic Hospital',
+            'customer_address' => 'Dhaka',
+            'contact_person' => 'Dr. Test',
+            'contact_number' => '01800000001',
+            'area_mkt_id' => $mkt->id,
+            'area_rffm_id' => $rffm->id,
+            'area_rfft_id' => $rfft->id,
+        ])->assertSessionHas('success');
+
+        $customer = \App\Models\Customer::where('customer_id', 'CUST-TST-001')->firstOrFail();
+        $this->assertEquals('MKT-TST-01', $customer->area_mkt_code);
+        $this->assertEquals('RFFM-TST-01', $customer->area_rffm_code);
+        $this->assertEquals('RFFT-TST-01', $customer->area_rfft_code);
+
+        // 3. Supplier & ERP Product with base64 image
+        $this->actingAs($admin)->post(route('admin.suppliers.store'), [
+            'supplier_id' => 'SUP-TST-001',
+            'supplier_name' => 'Test Med Supplier',
+            'supplier_address' => 'Dhaka',
+            'contact_person' => 'Mr. Sup',
+            'contact_number' => '01900000001',
+        ])->assertSessionHas('success');
+
+        $supplier = \App\Models\Supplier::where('supplier_id', 'SUP-TST-001')->firstOrFail();
+        $tinyPng = 'data:image/png;base64,' . base64_encode(base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='));
+
+        $this->actingAs($admin)->post(route('admin.erp-products.store'), [
+            'product_type' => 'machine',
+            'product_code' => 'PRD-TST-001',
+            'product_name' => 'Test Hematology Analyzer',
+            'quantity' => 3,
+            'unit' => 'Pcs',
+            'brand_name' => 'DIARAX',
+            'model_name' => 'TST-500',
+            'origin_name' => 'South Korea',
+            'supplier_id' => $supplier->id,
+            'image_base64' => $tinyPng,
+        ])->assertSessionHas('success');
+
+        $erpProduct = \App\Models\ErpProduct::where('product_code', 'PRD-TST-001')->firstOrFail();
+        $this->assertStringStartsWith('/uploads/erp-products/', (string) $erpProduct->image);
+
+        // 4. Purchase
+        $this->actingAs($admin)->post(route('admin.purchases.store'), [
+            'erp_product_id' => $erpProduct->id,
+            'product_type' => 'machine',
+            'product_code' => $erpProduct->product_code,
+            'product_name' => $erpProduct->product_name,
+            'quantity' => 2,
+            'unit' => 'Pcs',
+            'warranty' => '1 Year',
+            'brand_name' => 'DIARAX',
+            'model_name' => 'TST-500',
+            'origin_name' => 'South Korea',
+            'supplier_id' => $supplier->id,
+            'supplier_bill_no' => 'BILL-TST-01',
+            'purchase_price' => 200000,
+            'purchase_date' => now()->toDateString(),
+            'payment_mode' => 'cash',
+            'paid_amount' => 150000,
+        ])->assertSessionHas('success');
+
+        // 5. Sale with Referral Default Commission
+        $this->actingAs($admin)->post(route('admin.sales.store'), [
+            'invoice_no' => 'INV-TST-0001',
+            'customer_id' => $customer->id,
+            'customer_name' => $customer->customer_name,
+            'erp_product_id' => $erpProduct->id,
+            'product_type' => 'machine',
+            'product_code' => $erpProduct->product_code,
+            'product_name' => $erpProduct->product_name,
+            'serial_no' => 'SN-TST-01',
+            'quantity' => 1,
+            'unit' => 'Pcs',
+            'brand_name' => 'DIARAX',
+            'model_name' => 'TST-500',
+            'origin_name' => 'South Korea',
+            'unit_price' => 100000,
+            'discount' => 0,
+            'sale_date' => now()->toDateString(),
+            'warranty_start_date' => now()->toDateString(),
+            'warranty_end_date' => now()->addYear()->toDateString(),
+            'warranty' => '1 Year',
+            'payment_mode' => 'cash',
+            'paid_amount' => 80000,
+            'commission_mode' => 'referral_default',
+        ])->assertSessionHas('success');
+
+        $sale1 = \App\Models\Sale::where('invoice_no', 'INV-TST-0001')->firstOrFail();
+        $this->assertEquals(5000.00, (float) $sale1->mkt_commission_amount); // 5% of 100k
+        $this->assertEquals(2500.00, (float) $sale1->rffm_commission_amount); // fixed 2500
+        $this->assertEquals(2000.00, (float) $sale1->rfft_commission_amount); // 2% of 100k
+
+        // 6. Sale with Product-Wise Custom Commission
+        $this->actingAs($admin)->post(route('admin.sales.store'), [
+            'invoice_no' => 'INV-TST-0002',
+            'customer_id' => $customer->id,
+            'customer_name' => $customer->customer_name,
+            'erp_product_id' => $erpProduct->id,
+            'product_type' => 'machine',
+            'product_code' => $erpProduct->product_code,
+            'product_name' => $erpProduct->product_name,
+            'quantity' => 1,
+            'unit' => 'Pcs',
+            'unit_price' => 100000,
+            'discount' => 0,
+            'sale_date' => now()->toDateString(),
+            'payment_mode' => 'due',
+            'paid_amount' => 0,
+            'commission_mode' => 'product_wise',
+            'mkt_commission_type' => 'fixed',
+            'mkt_commission_value' => 1200,
+            'rffm_commission_type' => 'percentage',
+            'rffm_commission_value' => 10,
+            'rfft_commission_type' => 'fixed',
+            'rfft_commission_value' => 800,
+        ])->assertSessionHas('success');
+
+        $sale2 = \App\Models\Sale::where('invoice_no', 'INV-TST-0002')->firstOrFail();
+        $this->assertEquals(1200.00, (float) $sale2->mkt_commission_amount);
+        $this->assertEquals(10000.00, (float) $sale2->rffm_commission_amount);
+        $this->assertEquals(800.00, (float) $sale2->rfft_commission_amount);
+
+        // 7. Printable Invoice, Warranty, Search, Reports, and Field Inquiry
+        $this->actingAs($admin)->get(route('admin.sales.invoice', $sale1->id))
+            ->assertOk()
+            ->assertSee('INV-TST-0001')
+            ->assertSee('MKT-TST-01');
+
+        $this->actingAs($admin)->get(route('admin.sales.warranty', $sale1->id))
+            ->assertOk()
+            ->assertSee('Warranty Certificate')
+            ->assertSee('Test Hematology Analyzer');
+
+        $this->actingAs($admin)->get(route('admin.erp.search', ['search_by' => 'invoice_no', 'q' => 'INV-TST-0001']))
+            ->assertOk()
+            ->assertSee('INV-TST-0001');
+
+        $this->actingAs($admin)->get(route('admin.reports.index', ['report_type' => 'sales']))
+            ->assertOk()
+            ->assertSee('INV-TST-0001');
+
+        $this->actingAs($admin)->get(route('admin.reports.index', ['report_type' => 'field_inquiry_report', 'print' => 1]))
+            ->assertOk()
+            ->assertSee('FIELD INQUIRY REPORT');
+
+        $this->actingAs($admin)->post(route('admin.field-inquiries.store'), [
+            'hospital_name' => 'Test Clinic Barishal',
+            'district' => 'Barishal',
+            'brand' => 'DIARAX',
+            'model' => 'TST-500',
+            'quantity' => 1,
+        ])->assertSessionHas('success');
+
+        // Clean up test records and uploaded test image
+        if ($erpProduct->image) {
+            @unlink(public_path(ltrim($erpProduct->image, '/')));
+        }
+        \App\Models\FieldInquiry::where('hospital_name', 'Test Clinic Barishal')->delete();
+        $sale1->delete();
+        $sale2->delete();
+        \App\Models\Purchase::where('supplier_bill_no', 'BILL-TST-01')->delete();
+        $erpProduct->delete();
+        $supplier->delete();
+        $customer->delete();
+        $mkt->delete();
+        $rffm->delete();
+        $rfft->delete();
+    }
+
+    public function test_inquiries_edit_delete_pagination_and_base64_banner_upload(): void
+    {
+        $admin = User::first() ?? User::factory()->create();
+
+        $inquiry = \App\Models\Inquiry::create([
+            'full_name' => 'Dr. Inquiry Test',
+            'email' => 'inqtest@example.com',
+            'phone' => '01700009999',
+            'organization' => 'Test Medical Center',
+            'country' => 'Bangladesh',
+            'inquiry_type' => 'quote',
+            'subject' => 'Quote Test',
+            'message' => 'Testing edit and delete',
+            'status' => 'new',
+        ]);
+
+        $this->actingAs($admin)->get(route('admin.inquiries', ['search' => 'inqtest@example.com', 'per_page' => 10]))
+            ->assertOk()
+            ->assertSee('Dr. Inquiry Test');
+
+        $this->actingAs($admin)->put(route('admin.inquiries.update', $inquiry->id), [
+            'full_name' => 'Dr. Inquiry Updated',
+            'email' => 'inqtest@example.com',
+            'phone' => '01700009999',
+            'organization' => 'Updated Hospital',
+            'country' => 'South Korea',
+            'inquiry_type' => 'support',
+            'subject' => 'Updated Subject',
+            'message' => 'Updated message body',
+            'status' => 'contacted',
+        ])->assertSessionHas('success');
+
+        $this->assertEquals('Dr. Inquiry Updated', $inquiry->fresh()->full_name);
+        $this->assertEquals('contacted', $inquiry->fresh()->status);
+
+        $this->actingAs($admin)->delete(route('admin.inquiries.destroy', $inquiry->id))
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseMissing('inquiries', ['id' => $inquiry->id]);
+
+        // Verify base64 banner upload works without image_file validation error
+        $tinyPng = 'data:image/png;base64,' . base64_encode(base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='));
+        $this->actingAs($admin)->post(route('admin.banners.store'), [
+            'title' => 'Base64 Banner Test',
+            'subtitle' => 'Testing live upload fix',
+            'status' => 'draft',
+            'image_base64' => $tinyPng,
+        ])->assertSessionHas('success');
+
+        $banner = \App\Models\Banner::where('title', 'Base64 Banner Test')->firstOrFail();
+        $this->assertStringStartsWith('/uploads/banners/', (string) $banner->image);
+        @unlink(public_path(ltrim($banner->image, '/')));
+        $banner->delete();
+    }
+
+    public function test_admin_mis_login_logo_isolation_and_invoice_pad_settings(): void
+    {
+        // Admin login uses Biomedical Trade logo + Management Information System
+        $this->get(route('admin.login'))
+            ->assertOk()
+            ->assertSee('Management Information System')
+            ->assertSee('biomedical-trade-logo.png');
+
+        // Frontend home MUST NOT contain Biomedical Trade admin logo
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertDontSee('biomedical-trade-logo.png');
+
+        $admin = User::first() ?? User::factory()->create();
+
+        // Invoice & Pad Settings page and update
+        $this->actingAs($admin)->get(route('admin.erp.settings'))
+            ->assertOk()
+            ->assertSee('Invoice, Warranty');
+
+        $this->actingAs($admin)->post(route('admin.erp.settings.update'), [
+            'company_name' => 'Biomedical Trade',
+            'company_tagline' => 'Surgical, Medical & Laboratory Equipments Sales & Repair',
+            'vat_note' => 'Excluding Vat & Tax',
+            'partner_labels' => ['DIARAX', 'MINDRAY'],
+            'partner_images' => ['/images/logo.png', ''],
+        ])->assertSessionHas('success');
     }
 }
