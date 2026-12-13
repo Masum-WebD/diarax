@@ -992,24 +992,231 @@ class ErpController extends Controller
 
     public function reports(Request $request): View
     {
-        $reportType = $request->input('type', $request->input('report_type', 'sales'));
+        $reportType = $request->input('type', $request->input('report_type', 'field_inquiry_report'));
         $from = $request->input('from');
         $to = $request->input('to');
         $keyword = trim((string) $request->input('q', $request->input('keyword', '')));
+        $inquiryFilter = (string) $request->input('inquiry_filter', 'all');
         $isPrint = $request->boolean('print');
 
-        $data = $this->buildReportData($reportType, $from, $to, $keyword);
+        $data = $this->buildReportData($reportType, $from, $to, $keyword, $inquiryFilter);
         $padSettings = ErpInvoiceSetting::current();
 
         if ($isPrint) {
-            return view('admin.erp.report-print', array_merge($data, compact('reportType', 'from', 'to', 'keyword', 'padSettings')));
+            return view('admin.erp.report-print', array_merge($data, compact('reportType', 'from', 'to', 'keyword', 'inquiryFilter', 'padSettings')));
         }
 
-        return view('admin.erp.reports', array_merge($data, compact('reportType', 'from', 'to', 'keyword')));
+        return view('admin.erp.reports', array_merge($data, compact('reportType', 'from', 'to', 'keyword', 'inquiryFilter')));
+    }
+
+    public function createFieldInquiry(): View
+    {
+        $categories = $this->fieldInquiryCategories();
+        $suggestions = $this->collectFieldInquirySuggestions();
+        $hospitals = FieldInquiry::select('hospital_name', 'address', 'upazila', 'district', 'division', 'manager_name', 'manager_phone')
+            ->distinct()
+            ->orderBy('hospital_name')
+            ->get()
+            ->unique('hospital_name')
+            ->values();
+
+        return view('admin.erp.field-inquiry-form', [
+            'mode' => 'create',
+            'inquiry' => null,
+            'categories' => $categories,
+            'suggestions' => $suggestions,
+            'hospitals' => $hospitals,
+        ]);
+    }
+
+    public function editFieldInquiry(int $id): View
+    {
+        $inquiry = FieldInquiry::findOrFail($id);
+        $categories = $this->fieldInquiryCategories();
+        $suggestions = $this->collectFieldInquirySuggestions();
+        $hospitals = FieldInquiry::select('hospital_name', 'address', 'upazila', 'district', 'division', 'manager_name', 'manager_phone')
+            ->distinct()
+            ->orderBy('hospital_name')
+            ->get()
+            ->unique('hospital_name')
+            ->values();
+
+        return view('admin.erp.field-inquiry-form', [
+            'mode' => 'edit',
+            'inquiry' => $inquiry,
+            'categories' => $categories,
+            'suggestions' => $suggestions,
+            'hospitals' => $hospitals,
+        ]);
+    }
+
+    public function fieldInquirySuggestions(): \Illuminate\Http\JsonResponse
+    {
+        return response()->json($this->collectFieldInquirySuggestions());
+    }
+
+    protected function fieldInquiryCategories(): array
+    {
+        return [
+            'Hematology',
+            'POCT',
+            'Electrolyte',
+            'Bio chemistry',
+            'X-ray',
+            'CR/FPD',
+            'Ultrasound',
+            'ECG',
+            'OT Light',
+            'OT Table',
+            'Diathermy',
+            'Monitor',
+            'Anesthesia',
+            'Autoclave',
+            'Other',
+        ];
+    }
+
+    protected function collectFieldInquirySuggestions(): array
+    {
+        $inquiries = FieldInquiry::all();
+        $customers = Customer::all();
+        $erpProducts = ErpProduct::all();
+
+        $unique = fn (array $vals) => array_values(array_unique(array_filter(array_map(fn ($v) => trim((string) $v), $vals), fn ($v) => $v !== '')));
+
+        $priceLabels = ['Machine', 'Reagent', 'Diluent', 'Lyse 500ml', 'Lyse 200ml', 'Clinger 50ml', 'TSH', 'FT3', 'FSH', 'V. D3'];
+        foreach ($inquiries as $inq) {
+            foreach (($inq->price_items ?? []) as $pi) {
+                if (!empty($pi['label'])) {
+                    $priceLabels[] = $pi['label'];
+                }
+            }
+        }
+
+        return [
+            'hospital_name' => $unique(array_merge($inquiries->pluck('hospital_name')->all(), $customers->pluck('customer_name')->all())),
+            'address' => $unique(array_merge($inquiries->pluck('address')->all(), $customers->pluck('customer_address')->all())),
+            'upazila' => $unique($inquiries->pluck('upazila')->all()),
+            'district' => $unique($inquiries->pluck('district')->all()),
+            'division' => $unique($inquiries->pluck('division')->all()),
+            'manager_name' => $unique(array_merge($inquiries->pluck('manager_name')->all(), $customers->pluck('contact_person')->all())),
+            'manager_phone' => $unique(array_merge($inquiries->pluck('manager_phone')->all(), $customers->pluck('contact_number')->all())),
+            'brand' => $unique(array_merge($inquiries->pluck('brand')->all(), $erpProducts->pluck('brand_name')->all())),
+            'origin' => $unique(array_merge($inquiries->pluck('origin')->all(), $erpProducts->pluck('origin_name')->all())),
+            'model' => $unique(array_merge($inquiries->pluck('model')->all(), $erpProducts->pluck('model_name')->all())),
+            'new_demand' => $unique(array_merge(['Machine', 'Reagent', 'Reagent & Machine', 'Printer'], $inquiries->pluck('new_demand')->all())),
+            'tech_name' => $unique($inquiries->pluck('tech_name')->all()),
+            'tech_phone' => $unique($inquiries->pluck('tech_phone')->all()),
+            'price_label' => $unique($priceLabels),
+        ];
     }
 
     public function storeFieldInquiry(Request $request): RedirectResponse
     {
+        $base = $request->validate([
+            'hospital_name' => 'required|string|max:255',
+            'address' => 'nullable|string|max:255',
+            'upazila' => 'nullable|string|max:120',
+            'district' => 'nullable|string|max:120',
+            'division' => 'nullable|string|max:120',
+            'manager_name' => 'nullable|string|max:150',
+            'manager_phone' => 'nullable|string|max:50',
+            'inquiry_group_id' => 'nullable|string|max:64',
+            'items' => 'nullable|array',
+            'items.*.category' => 'nullable|string|max:150',
+            'items.*.brand' => 'nullable|string|max:150',
+            'items.*.origin' => 'nullable|string|max:100',
+            'items.*.model' => 'nullable|string|max:150',
+            'items.*.quantity' => 'nullable|integer|min:1',
+            'items.*.purchase_year' => 'nullable|string|max:20',
+            'items.*.purchase_price' => 'nullable|string|max:100',
+            'items.*.new_demand' => 'nullable|string|max:255',
+            'items.*.reagent_purchase_price' => 'nullable|string|max:1000',
+            'items.*.tech_name' => 'nullable|string|max:150',
+            'items.*.tech_phone' => 'nullable|string|max:50',
+            'items.*.price_items' => 'nullable|array',
+            'items.*.price_items.*.label' => 'nullable|string|max:120',
+            'items.*.price_items.*.value' => 'nullable|string|max:120',
+            // Backward-compatible single-item fields
+            'category' => 'nullable|string|max:150',
+            'brand' => 'nullable|string|max:150',
+            'origin' => 'nullable|string|max:100',
+            'model' => 'nullable|string|max:150',
+            'quantity' => 'nullable|integer|min:1',
+            'purchase_year' => 'nullable|string|max:20',
+            'purchase_price' => 'nullable|string|max:100',
+            'new_demand' => 'nullable|string|max:255',
+            'reagent_purchase_price' => 'nullable|string|max:1000',
+            'tech_name' => 'nullable|string|max:150',
+            'tech_phone' => 'nullable|string|max:50',
+        ]);
+
+        $groupId = !empty($base['inquiry_group_id']) ? $base['inquiry_group_id'] : ('FI-' . now()->format('YmdHis') . '-' . Str::random(4));
+        $items = $request->input('items', []);
+
+        if (is_array($items) && count($items) > 0) {
+            $created = 0;
+            foreach ($items as $item) {
+                $priceItems = $this->normalizePriceItems($item['price_items'] ?? []);
+                $firstPrice = $priceItems[0]['value'] ?? ($item['purchase_price'] ?? null);
+                FieldInquiry::create([
+                    'inquiry_group_id' => $groupId,
+                    'hospital_name' => $base['hospital_name'],
+                    'address' => $base['address'] ?? null,
+                    'upazila' => $base['upazila'] ?? null,
+                    'district' => $base['district'] ?? null,
+                    'division' => $base['division'] ?? null,
+                    'manager_name' => $base['manager_name'] ?? null,
+                    'manager_phone' => $base['manager_phone'] ?? null,
+                    'category' => $item['category'] ?? null,
+                    'brand' => $item['brand'] ?? null,
+                    'origin' => $item['origin'] ?? null,
+                    'model' => $item['model'] ?? null,
+                    'quantity' => !empty($item['quantity']) ? (int) $item['quantity'] : 1,
+                    'purchase_year' => $item['purchase_year'] ?? null,
+                    'purchase_price' => $item['purchase_price'] ?? $firstPrice,
+                    'new_demand' => $item['new_demand'] ?? null,
+                    'reagent_purchase_price' => $item['reagent_purchase_price'] ?? null,
+                    'price_items' => $priceItems,
+                    'tech_name' => $item['tech_name'] ?? null,
+                    'tech_phone' => $item['tech_phone'] ?? null,
+                ]);
+                $created++;
+            }
+
+            return redirect()->route('admin.reports.index')
+                ->with('success', "{$created} Field Inquiry category record(s) added under {$base['hospital_name']}.");
+        }
+
+        FieldInquiry::create([
+            'inquiry_group_id' => $groupId,
+            'hospital_name' => $base['hospital_name'],
+            'address' => $base['address'] ?? null,
+            'upazila' => $base['upazila'] ?? null,
+            'district' => $base['district'] ?? null,
+            'division' => $base['division'] ?? null,
+            'manager_name' => $base['manager_name'] ?? null,
+            'manager_phone' => $base['manager_phone'] ?? null,
+            'category' => $base['category'] ?? null,
+            'brand' => $base['brand'] ?? null,
+            'origin' => $base['origin'] ?? null,
+            'model' => $base['model'] ?? null,
+            'quantity' => $base['quantity'] ?? 1,
+            'purchase_year' => $base['purchase_year'] ?? null,
+            'purchase_price' => $base['purchase_price'] ?? null,
+            'new_demand' => $base['new_demand'] ?? null,
+            'reagent_purchase_price' => $base['reagent_purchase_price'] ?? null,
+            'tech_name' => $base['tech_name'] ?? null,
+            'tech_phone' => $base['tech_phone'] ?? null,
+        ]);
+
+        return redirect()->route('admin.reports.index')->with('success', 'Field Inquiry machine record added.');
+    }
+
+    public function updateFieldInquiry(Request $request, int $id): RedirectResponse
+    {
+        $inquiry = FieldInquiry::findOrFail($id);
+
         $validated = $request->validate([
             'hospital_name' => 'required|string|max:255',
             'address' => 'nullable|string|max:255',
@@ -1029,22 +1236,72 @@ class ErpController extends Controller
             'reagent_purchase_price' => 'nullable|string|max:1000',
             'tech_name' => 'nullable|string|max:150',
             'tech_phone' => 'nullable|string|max:50',
+            'price_items' => 'nullable|array',
+            'price_items.*.label' => 'nullable|string|max:120',
+            'price_items.*.value' => 'nullable|string|max:120',
         ]);
 
+        $priceItems = $this->normalizePriceItems($request->input('price_items', []));
+        $validated['price_items'] = $priceItems;
         $validated['quantity'] = $validated['quantity'] ?? 1;
-        FieldInquiry::create($validated);
 
-        return redirect()->route('admin.reports.index', ['type' => 'field_inquiry_report'])->with('success', 'Field Inquiry machine record added.');
+        $inquiry->update($validated);
+
+        return redirect()->route('admin.reports.index')
+            ->with('success', "Field Inquiry #{$inquiry->id} updated.");
+    }
+
+    protected function normalizePriceItems(array $raw): array
+    {
+        $items = [];
+        foreach ($raw as $row) {
+            $label = trim((string) ($row['label'] ?? ''));
+            $value = trim((string) ($row['value'] ?? ''));
+            if ($label !== '' || $value !== '') {
+                $items[] = [
+                    'label' => $label !== '' ? $label : 'Item',
+                    'value' => $value,
+                ];
+            }
+        }
+
+        return $items;
     }
 
     public function destroyFieldInquiry(int $id): RedirectResponse
     {
         FieldInquiry::findOrFail($id)->delete();
 
-        return redirect()->route('admin.reports.index', ['type' => 'field_inquiry_report'])->with('success', 'Field Inquiry record deleted.');
+        return redirect()->route('admin.reports.index')->with('success', 'Field Inquiry record deleted.');
     }
 
-    protected function buildReportData(string $reportType, ?string $from, ?string $to, string $keyword): array
+    public function printFieldInquiryGroup(string $group): View
+    {
+        $rows = FieldInquiry::where('inquiry_group_id', $group)
+            ->orderBy('id', 'asc')
+            ->get();
+
+        if ($rows->isEmpty() && is_numeric($group)) {
+            $rows = FieldInquiry::where('id', (int) $group)->get();
+        }
+
+        abort_if($rows->isEmpty(), 404);
+
+        $padSettings = ErpInvoiceSetting::current();
+
+        return view('admin.erp.report-print', [
+            'reportType' => 'field_inquiry_report',
+            'from' => null,
+            'to' => null,
+            'keyword' => '',
+            'inquiryFilter' => 'all',
+            'rows' => $rows,
+            'summary' => [],
+            'padSettings' => $padSettings,
+        ]);
+    }
+
+    protected function buildReportData(string $reportType, ?string $from, ?string $to, string $keyword, string $inquiryFilter = 'all'): array
     {
         $rows = collect();
         $summary = [];
@@ -1157,15 +1414,59 @@ class ErpController extends Controller
 
             case 'field_inquiry_report':
                 $q = FieldInquiry::orderBy('id', 'desc');
-                if ($keyword !== '') {
-                    $q->where(fn ($sub) => $sub->where('hospital_name', 'like', "%{$keyword}%")
-                        ->orWhere('upazila', 'like', "%{$keyword}%")
-                        ->orWhere('district', 'like', "%{$keyword}%")
-                        ->orWhere('division', 'like', "%{$keyword}%")
-                        ->orWhere('brand', 'like', "%{$keyword}%")
-                        ->orWhere('model', 'like', "%{$keyword}%"));
+                if (in_array($inquiryFilter, ['new_demand_all', 'upazila_new_demand', 'district_new_demand', 'division_new_demand'], true)) {
+                    $q->whereNotNull('new_demand')->where('new_demand', '!=', '')->where('new_demand', '!=', '-');
                 }
-                $rows = $q->get();
+                if (in_array($inquiryFilter, ['reagent_price_all', 'upazila_reagent_price', 'district_reagent_price', 'division_reagent_price'], true)) {
+                    $q->where(function ($sub) {
+                        $sub->whereNotNull('reagent_purchase_price')->where('reagent_purchase_price', '!=', '')
+                            ->orWhereNotNull('price_items');
+                    });
+                }
+                if ($keyword !== '') {
+                    $like = "%{$keyword}%";
+                    $q->where(function ($sub) use ($inquiryFilter, $like) {
+                        match ($inquiryFilter) {
+                            'new_demand' => $sub->where('new_demand', 'like', $like),
+                            'new_demand_all' => $sub->where('new_demand', 'like', $like)->orWhere('hospital_name', 'like', $like)->orWhere('upazila', 'like', $like)->orWhere('district', 'like', $like),
+                            'upazila_list', 'upazila_new_demand', 'upazila_reagent_price' => $sub->where('upazila', 'like', $like),
+                            'district_list', 'district_new_demand', 'district_reagent_price' => $sub->where('district', 'like', $like),
+                            'division_list', 'division_new_demand', 'division_reagent_price' => $sub->where('division', 'like', $like),
+                            'customer_name' => $sub->where('hospital_name', 'like', $like)->orWhere('manager_phone', 'like', $like)->orWhere('tech_phone', 'like', $like),
+                            'products_name' => $sub->where('category', 'like', $like),
+                            'brand' => $sub->where('brand', 'like', $like),
+                            'model' => $sub->where('model', 'like', $like),
+                            'tech_name_number' => $sub->where('tech_name', 'like', $like)->orWhere('tech_phone', 'like', $like),
+                            'manager_name_number' => $sub->where('manager_name', 'like', $like)->orWhere('manager_phone', 'like', $like),
+                            default => $sub->where('hospital_name', 'like', $like)
+                                ->orWhere('upazila', 'like', $like)
+                                ->orWhere('district', 'like', $like)
+                                ->orWhere('division', 'like', $like)
+                                ->orWhere('category', 'like', $like)
+                                ->orWhere('brand', 'like', $like)
+                                ->orWhere('model', 'like', $like)
+                                ->orWhere('new_demand', 'like', $like)
+                                ->orWhere('manager_name', 'like', $like)
+                                ->orWhere('manager_phone', 'like', $like)
+                                ->orWhere('tech_name', 'like', $like)
+                                ->orWhere('tech_phone', 'like', $like),
+                        };
+                    });
+                }
+                $allRows = $q->get();
+                $grouped = $allRows->groupBy(fn ($r) => $r->inquiry_group_id ?: ('single-' . $r->id));
+                $page = \Illuminate\Pagination\Paginator::resolveCurrentPage();
+                $perPage = 10;
+                $slicedGroups = $grouped->slice(($page - 1) * $perPage, $perPage);
+                $paginator = new \Illuminate\Pagination\LengthAwarePaginator(
+                    $slicedGroups,
+                    $grouped->count(),
+                    $perPage,
+                    $page,
+                    ['path' => \Illuminate\Pagination\Paginator::resolveCurrentPath(), 'query' => request()->query()]
+                );
+                $rows = $slicedGroups->flatten(1);
+                $summary = ['paginator' => $paginator, 'group_count' => $grouped->count()];
                 break;
 
             case 'sales':

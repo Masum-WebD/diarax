@@ -34,45 +34,104 @@
                 <h3 class="text-base font-semibold text-slate-900">Report Generator</h3>
                 <p class="text-xs text-slate-500">Select a report type, filter by date or keyword, and print or export PDF.</p>
             </div>
-            <div class="flex items-center gap-2">
-                <button type="button" onclick="openFieldInquiryModal()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-lg transition-colors">
+            <div class="flex flex-wrap items-center gap-2">
+                <a href="{{ route('admin.field-inquiries.create') }}" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition-colors">
                     + Add Field Inquiry
-                </button>
+                </a>
                 <a href="{{ route('admin.reports.index', array_merge(request()->query(), ['print' => 1])) }}" target="_blank"
-                   class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium rounded-lg transition-colors">
-                    Print / Save PDF
+                   class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl transition-colors">
+                    Print With Header
+                </a>
+                <a href="{{ route('admin.reports.index', array_merge(request()->query(), ['print' => 1, 'pad' => 0])) }}" target="_blank"
+                   class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl transition-colors">
+                    Print Without Header (Pad)
                 </a>
             </div>
         </div>
 
-        <form method="GET" action="{{ route('admin.reports.index') }}" class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
-            <div class="md:col-span-4">
-                <label class="block text-xs font-medium text-slate-600 mb-1">Report Type</label>
-                <select name="type" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white">
+        @php
+            $inquiryFilterOptions = [
+                'all' => 'ALL FIELD INQUIRIES',
+                'new_demand' => 'NEW DEMAND (Search Demand)',
+                'new_demand_all' => 'NEW DEMAND ALL (Who Has Demand)',
+                'upazila_new_demand' => 'UPAZILA LIST NEW DEMAND',
+                'district_new_demand' => 'DISTRICT LIST NEW DEMAND',
+                'division_new_demand' => 'DIVISION LIST NEW DEMAND',
+                'reagent_price_all' => 'REAGENT PURCHASE PRICE ALL',
+                'upazila_reagent_price' => 'UPAZILA LIST REAGENT PURCHASE PRICE',
+                'district_reagent_price' => 'DISTRICT LIST REAGENT PURCHASE PRICE',
+                'division_reagent_price' => 'DIVISION LIST REAGENT PURCHASE PRICE',
+                'customer_name' => 'CUSTOMER / HOSPITAL NAME',
+                'upazila_list' => 'UPAZILA LIST',
+                'district_list' => 'DISTRICT LIST',
+                'division_list' => 'DIVISION LIST',
+                'products_name' => 'CATEGORY / PRODUCTS NAME',
+                'brand' => 'BRAND',
+                'model' => 'MODEL',
+                'tech_name_number' => 'TECHNICIAN NAME & NUMBER',
+                'manager_name_number' => 'MANAGER NAME & NUMBER',
+            ];
+        @endphp
+
+        <form id="reportFilterForm" method="GET" action="{{ route('admin.reports.index') }}" class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+            <div class="md:col-span-3">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Report Type</label>
+                <select name="type" id="reportTypeSelect" onchange="this.form.submit()" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs bg-white font-medium">
                     @foreach($reportLabels as $key => $label)
                         <option value="{{ $key }}" {{ $reportType === $key ? 'selected' : '' }}>{{ $label }}</option>
                     @endforeach
                 </select>
             </div>
-            <div class="md:col-span-2">
-                <label class="block text-xs font-medium text-slate-600 mb-1">From Date</label>
-                <input type="date" name="from" value="{{ $from }}" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm">
-            </div>
-            <div class="md:col-span-2">
-                <label class="block text-xs font-medium text-slate-600 mb-1">To Date</label>
-                <input type="date" name="to" value="{{ $to }}" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm">
-            </div>
+            @if($reportType === 'field_inquiry_report')
+                <div class="md:col-span-4">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Search Option (Field Inquiry)</label>
+                    <select name="inquiry_filter" id="inquiryFilterSelect" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs bg-white font-medium">
+                        @foreach($inquiryFilterOptions as $fKey => $fLabel)
+                            <option value="{{ $fKey }}" {{ ($inquiryFilter ?? 'all') === $fKey ? 'selected' : '' }}>{{ $fLabel }}</option>
+                        @endforeach
+                    </select>
+                </div>
+            @else
+                <div class="md:col-span-2">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">From Date</label>
+                    <input type="date" name="from" value="{{ $from }}" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs bg-white">
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">To Date</label>
+                    <input type="date" name="to" value="{{ $to }}" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs bg-white">
+                </div>
+            @endif
             <div class="md:col-span-3">
-                <label class="block text-xs font-medium text-slate-600 mb-1">Keyword (Name / ID / District / Model)</label>
-                <input type="text" name="q" value="{{ $keyword }}" placeholder="Filter keyword..." class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Auto Search (Type to Filter)</label>
+                <input type="text" name="q" id="reportKeywordInput" value="{{ $keyword }}" placeholder="Hospital, phone, upazila, brand, model..." class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs bg-white">
             </div>
-            <div class="md:col-span-1">
-                <button type="submit" class="w-full px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white text-sm font-medium rounded-lg">View</button>
+            <div class="md:col-span-2 flex gap-2">
+                <button type="submit" class="flex-1 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg">Search</button>
+                <a href="{{ route('admin.reports.index', ['type' => $reportType]) }}" class="px-3 py-2 bg-white border border-slate-300 text-slate-700 text-xs font-semibold rounded-lg hover:bg-slate-100">Reset</a>
             </div>
         </form>
+        @if($reportType === 'field_inquiry_report')
+            <div class="mt-3 flex flex-wrap items-center gap-2 text-xs">
+                <span class="text-slate-500 font-semibold">Quick Filter:</span>
+                <a href="{{ route('admin.reports.index', ['type' => 'field_inquiry_report']) }}"
+                   class="px-3 py-1 rounded-full font-semibold {{ ($inquiryFilter ?? 'all') === 'all' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}">
+                    All Inquiries
+                </a>
+                <a href="{{ route('admin.reports.index', ['type' => 'field_inquiry_report', 'inquiry_filter' => 'new_demand_all']) }}"
+                   class="px-3 py-1 rounded-full font-semibold {{ ($inquiryFilter ?? '') === 'new_demand_all' ? 'bg-rose-600 text-white' : 'bg-rose-50 text-rose-700 hover:bg-rose-100' }}">
+                    Only Who Has New Demand
+                </a>
+                <a href="{{ route('admin.reports.index', ['type' => 'field_inquiry_report', 'inquiry_filter' => 'reagent_price_all']) }}"
+                   class="px-3 py-1 rounded-full font-semibold {{ ($inquiryFilter ?? '') === 'reagent_price_all' ? 'bg-indigo-600 text-white' : 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100' }}">
+                    Reagent Purchase Price All
+                </a>
+            </div>
+        @endif
     </div>
 
-    @if(!empty($summary))
+    <div id="reportResultsContainer" class="space-y-6">
+
+    @if(!empty($summary) && !isset($summary['paginator']))
         <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
             <div class="bg-white rounded-xl border border-slate-200 p-4">
                 <p class="text-xs text-slate-500">Total Records</p>
@@ -195,21 +254,92 @@
                             <th class="px-4 py-3">Commission Amount</th>
                         </tr>
                     @elseif($reportType === 'field_inquiry_report')
-                        <tr>
-                            <th class="px-4 py-3">SL</th>
-                            <th class="px-4 py-3">Hospital / Clinic Name & Address</th>
-                            <th class="px-4 py-3">Upazila / District / Division</th>
-                            <th class="px-4 py-3">Manager</th>
-                            <th class="px-4 py-3">Category / Brand / Origin / Model</th>
-                            <th class="px-4 py-3">Qty & Year</th>
-                            <th class="px-4 py-3">Purchase / Reagent Price</th>
-                            <th class="px-4 py-3">New Demand</th>
-                            <th class="px-4 py-3">Tech Name & Number</th>
-                            <th class="px-4 py-3 text-right">Action</th>
+                        <tr class="border-b border-slate-300">
+                            <th class="px-3 py-2.5 border-r border-slate-200">SN</th>
+                            <th class="px-3 py-2.5 border-r border-slate-200">Hospital / Clinic Name &amp; Address</th>
+                            <th class="px-3 py-2.5 border-r border-slate-200">Upazila / District / Division</th>
+                            <th class="px-3 py-2.5 border-r border-slate-200">Manager &amp; Phone Number</th>
+                            <th class="px-3 py-2.5 border-r border-slate-200">Category</th>
+                            <th class="px-3 py-2.5 border-r border-slate-200">Brand</th>
+                            <th class="px-3 py-2.5 border-r border-slate-200">Origin</th>
+                            <th class="px-3 py-2.5 border-r border-slate-200">Model</th>
+                            <th class="px-3 py-2.5 border-r border-slate-200">QTY &amp; Year</th>
+                            <th class="px-3 py-2.5 border-r border-slate-200 min-w-[200px]">Purchase Price</th>
+                            <th class="px-3 py-2.5 border-r border-slate-200">Tech. Name &amp; Number</th>
+                            <th class="px-3 py-2.5 border-r border-slate-200 text-rose-700">New Demand</th>
+                            <th class="px-3 py-2.5 text-right">Action (Edit / Print / Delete)</th>
                         </tr>
                     @endif
                 </thead>
-                <tbody class="divide-y divide-slate-100">
+                <tbody class="divide-y divide-slate-200">
+                    @if($reportType === 'field_inquiry_report')
+                        @php
+                            $groupedInquiries = $rows->groupBy(fn ($r) => $r->inquiry_group_id ?: strtolower(trim((string) $r->hospital_name)));
+                            $sn = 1;
+                        @endphp
+                        @forelse($groupedInquiries as $groupRows)
+                            @php $rowspan = $groupRows->count(); @endphp
+                            @foreach($groupRows as $gIdx => $row)
+                                <tr class="hover:bg-slate-50 align-top border-b border-slate-200">
+                                    @if($gIdx === 0)
+                                        <td rowspan="{{ $rowspan }}" class="px-3 py-2.5 font-bold text-slate-700 border-r border-slate-200 bg-white">{{ str_pad((string) $sn++, 2, '0', STR_PAD_LEFT) }}</td>
+                                        <td rowspan="{{ $rowspan }}" class="px-3 py-2.5 border-r border-slate-200 bg-white">
+                                            <div class="font-bold text-slate-900">{{ $row->hospital_name }}</div>
+                                            <div class="text-slate-500 mt-0.5">{{ $row->address }}</div>
+                                        </td>
+                                        <td rowspan="{{ $rowspan }}" class="px-3 py-2.5 border-r border-slate-200 bg-white">
+                                            {{ collect([$row->upazila, $row->district, $row->division])->filter()->implode(', ') ?: '—' }}
+                                        </td>
+                                        <td rowspan="{{ $rowspan }}" class="px-3 py-2.5 border-r border-slate-200 bg-white">
+                                            <div class="font-semibold text-slate-800">{{ $row->manager_name ?? '—' }}</div>
+                                            <div class="text-slate-500">{{ $row->manager_phone ?? '' }}</div>
+                                        </td>
+                                    @endif
+                                    <td class="px-3 py-2.5 font-semibold text-slate-900 border-r border-slate-200">{{ $row->category ?? '—' }}</td>
+                                    <td class="px-3 py-2.5 border-r border-slate-200">{{ $row->brand ?? '' }}</td>
+                                    <td class="px-3 py-2.5 border-r border-slate-200">{{ $row->origin ?? '' }}</td>
+                                    <td class="px-3 py-2.5 font-mono border-r border-slate-200">{{ $row->model ?? '' }}</td>
+                                    <td class="px-3 py-2.5 border-r border-slate-200">
+                                        {{ $row->quantity }} {{ $row->purchase_year ? '(' . $row->purchase_year . ')' : '' }}
+                                    </td>
+                                    <td class="p-0 border-r border-slate-200">
+                                        @php $pItems = $row->price_items ?? []; @endphp
+                                        @if(!empty($pItems) && count($pItems) > 0)
+                                            <table class="w-full text-[11px] border-collapse">
+                                                @foreach($pItems as $pi)
+                                                    <tr class="border-b last:border-b-0 border-slate-200">
+                                                        <td class="px-2 py-1 border-r border-slate-200 font-medium text-slate-700 w-1/2">{{ $pi['label'] ?? '' }}</td>
+                                                        <td class="px-2 py-1 text-center font-semibold text-slate-900">{{ $pi['value'] ?? '' }}</td>
+                                                    </tr>
+                                                @endforeach
+                                            </table>
+                                        @else
+                                            <div class="px-3 py-2 text-center font-semibold text-slate-800">
+                                                {{ $row->purchase_price ?: ($row->reagent_purchase_price ?: '—') }}
+                                            </div>
+                                        @endif
+                                    </td>
+                                    <td class="px-3 py-2.5 border-r border-slate-200">
+                                        {{ $row->tech_name ?? '' }}{{ $row->tech_phone ? ' - ' . $row->tech_phone : '' }}
+                                    </td>
+                                    <td class="px-3 py-2.5 border-r border-slate-200 font-semibold text-rose-600">{{ $row->new_demand ?? '' }}</td>
+                                    <td class="px-3 py-2.5 text-right whitespace-nowrap">
+                                        <a href="{{ route('admin.field-inquiries.edit', $row->id) }}" class="text-blue-600 hover:underline font-semibold mr-2">Edit</a>
+                                        <a href="{{ route('admin.field-inquiries.print', $row->inquiry_group_id ?: $row->id) }}" target="_blank" class="text-emerald-600 hover:underline font-semibold mr-2">Print</a>
+                                        <form method="POST" action="{{ route('admin.field-inquiries.destroy', $row->id) }}" class="inline" onsubmit="return confirm('Delete this record?')">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="text-rose-600 hover:underline font-semibold">Delete</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            @endforeach
+                        @empty
+                            <tr>
+                                <td colspan="13" class="px-4 py-8 text-center text-slate-400">No field inquiry records found for this filter.</td>
+                            </tr>
+                        @endforelse
+                    @else
                     @forelse($rows as $idx => $row)
                         <tr class="hover:bg-slate-50">
                             <td class="px-4 py-3 font-medium text-slate-600">{{ $idx + 1 }}</td>
@@ -290,25 +420,6 @@
                                 <td class="px-4 py-3">{{ $row->product_name }}</td>
                                 <td class="px-4 py-3">৳{{ number_format($row->total_amount, 2) }}</td>
                                 <td class="px-4 py-3 font-bold text-indigo-600">৳{{ number_format($commAmount, 2) }}</td>
-                            @elseif($reportType === 'field_inquiry_report')
-                                <td class="px-4 py-3">
-                                    <div class="font-semibold text-slate-900">{{ $row->hospital_name }}</div>
-                                    <div class="text-slate-500">{{ $row->address }}</div>
-                                </td>
-                                <td class="px-4 py-3">{{ $row->upazila }}, {{ $row->district }} ({{ $row->division }})</td>
-                                <td class="px-4 py-3">{{ $row->manager_name }}<br><span class="text-slate-500">{{ $row->manager_phone }}</span></td>
-                                <td class="px-4 py-3">{{ $row->category }} • {{ $row->brand }} ({{ $row->origin }})<br><span class="font-mono">{{ $row->model }}</span></td>
-                                <td class="px-4 py-3">Qty: {{ $row->quantity }}<br>Year: {{ $row->purchase_year ?? '—' }}</td>
-                                <td class="px-4 py-3">Machine: ৳{{ number_format((float) $row->purchase_price, 2) }}<br>Reagent: ৳{{ number_format((float) $row->reagent_purchase_price, 2) }}</td>
-                                <td class="px-4 py-3">{{ $row->new_demand ?? '—' }}</td>
-                                <td class="px-4 py-3">{{ $row->tech_name ?? '—' }}<br><span class="text-slate-500">{{ $row->tech_phone ?? '' }}</span></td>
-                                <td class="px-4 py-3 text-right">
-                                    <form method="POST" action="{{ route('admin.field-inquiries.destroy', $row->id) }}" onsubmit="return confirm('Delete this field inquiry?')">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="text-rose-600 hover:underline">Delete</button>
-                                    </form>
-                                </td>
                             @endif
                         </tr>
                     @empty
@@ -316,11 +427,63 @@
                             <td colspan="12" class="px-4 py-8 text-center text-slate-400">No records found for this report filter.</td>
                         </tr>
                     @endforelse
+                    @endif
                 </tbody>
             </table>
         </div>
+
+        @if(!empty($summary['paginator']))
+            <div class="p-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                <div class="text-xs text-slate-500">
+                    Showing {{ $summary['paginator']->firstItem() ?? 0 }} to {{ $summary['paginator']->lastItem() ?? 0 }} of {{ $summary['paginator']->total() }} hospital inquiry groups
+                </div>
+                <div>
+                    {{ $summary['paginator']->links() }}
+                </div>
+            </div>
+        @endif
+    </div>
     </div>
 </div>
+
+<script>
+    (function () {
+        const form = document.getElementById('reportFilterForm');
+        const keywordInput = document.getElementById('reportKeywordInput');
+        const filterSelect = document.getElementById('inquiryFilterSelect');
+        let debounceTimer = null;
+
+        async function runAutoSearch() {
+            if (!form) return;
+            const params = new URLSearchParams(new FormData(form));
+            const url = form.action + '?' + params.toString();
+            try {
+                const resp = await fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+                if (!resp.ok) return;
+                const html = await resp.text();
+                const doc = new DOMParser().parseFromString(html, 'text/html');
+                const nextBox = doc.getElementById('reportResultsContainer');
+                const currentBox = document.getElementById('reportResultsContainer');
+                if (nextBox && currentBox) {
+                    currentBox.innerHTML = nextBox.innerHTML;
+                    window.history.replaceState({}, '', url);
+                }
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        if (keywordInput) {
+            keywordInput.addEventListener('input', function () {
+                clearTimeout(debounceTimer);
+                debounceTimer = setTimeout(runAutoSearch, 300);
+            });
+        }
+        if (filterSelect) {
+            filterSelect.addEventListener('change', runAutoSearch);
+        }
+    })();
+</script>
 
 <!-- Field Inquiry Modal -->
 <div id="fieldInquiryModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4 overflow-y-auto">

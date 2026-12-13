@@ -939,4 +939,98 @@ class MedicalPortalTest extends TestCase
             'partner_images' => ['/images/logo.png', ''],
         ])->assertSessionHas('success');
     }
+
+    public function test_field_inquiry_multi_category_nested_prices_and_grouped_report(): void
+    {
+        $admin = User::first() ?? User::factory()->create();
+
+        \App\Models\FieldInquiry::where('hospital_name', 'Grouped Test Clinic')->delete();
+
+        $this->actingAs($admin)->get(route('admin.field-inquiries.create'))
+            ->assertOk()
+            ->assertSee('Hematology')
+            ->assertSee('POCT');
+
+        $this->actingAs($admin)->post(route('admin.field-inquiries.store'), [
+            'hospital_name' => 'Grouped Test Clinic',
+            'address' => 'Band Road, Bakergonj',
+            'upazila' => 'Bakergonj',
+            'district' => 'Barisal',
+            'division' => 'Barisal',
+            'manager_name' => 'Md. Rasel',
+            'manager_phone' => '01911113162',
+            'items' => [
+                [
+                    'category' => 'Hematology',
+                    'quantity' => 1,
+                    'tech_name' => 'Razu',
+                    'tech_phone' => '01911113162',
+                    'new_demand' => 'Reagent & Machine',
+                    'price_items' => [
+                        ['label' => 'Machine', 'value' => '75 Per Test'],
+                        ['label' => 'Diluent', 'value' => '8000/-'],
+                    ],
+                ],
+                [
+                    'category' => 'POCT',
+                    'quantity' => 1,
+                    'new_demand' => 'Reagent',
+                    'price_items' => [
+                        ['label' => 'Machine', 'value' => 'Free'],
+                        ['label' => 'TSH', 'value' => '170/-'],
+                    ],
+                ],
+            ],
+        ])->assertSessionHas('success');
+
+        $rows = \App\Models\FieldInquiry::where('hospital_name', 'Grouped Test Clinic')->get();
+        $this->assertCount(2, $rows);
+        $this->assertEquals($rows[0]->inquiry_group_id, $rows[1]->inquiry_group_id);
+
+        $this->actingAs($admin)->get(route('admin.reports.index', [
+            'type' => 'field_inquiry_report',
+            'inquiry_filter' => 'new_demand_all',
+            'q' => 'Bakergonj',
+        ]))->assertOk()
+            ->assertSee('Grouped Test Clinic')
+            ->assertSee('75 Per Test')
+            ->assertSee('Diluent')
+            ->assertSee('TSH')
+            ->assertSee('Print');
+
+        // Direct /admin/reports defaults to Field Inquiry Report
+        $this->actingAs($admin)->get(route('admin.reports.index'))
+            ->assertOk()
+            ->assertSee('FIELD INQUIRY REPORT')
+            ->assertSee('Grouped Test Clinic');
+
+        // Search by New Demand
+        $this->actingAs($admin)->get(route('admin.reports.index', [
+            'inquiry_filter' => 'new_demand',
+            'q' => 'Reagent',
+        ]))->assertOk()
+            ->assertSee('Grouped Test Clinic');
+
+        $this->actingAs($admin)->get(route('admin.field-inquiries.print', $rows[0]->inquiry_group_id))
+            ->assertOk()
+            ->assertSee('Grouped Test Clinic')
+            ->assertSee('75 Per Test');
+
+        $this->actingAs($admin)->get(route('admin.field-inquiries.edit', $rows[0]->id))
+            ->assertOk()
+            ->assertSee('75 Per Test');
+
+        $this->actingAs($admin)->put(route('admin.field-inquiries.update', $rows[0]->id), [
+            'hospital_name' => 'Grouped Test Clinic',
+            'category' => 'Hematology',
+            'quantity' => 2,
+            'price_items' => [
+                ['label' => 'Machine', 'value' => '70 Per Test'],
+            ],
+        ])->assertSessionHas('success');
+
+        $this->assertEquals('70 Per Test', $rows[0]->fresh()->price_items[0]['value']);
+
+        \App\Models\FieldInquiry::where('hospital_name', 'Grouped Test Clinic')->delete();
+    }
 }
