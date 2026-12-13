@@ -73,8 +73,10 @@
             ];
         @endphp
 
-        <form id="reportFilterForm" method="GET" action="{{ route('admin.reports.index') }}" class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end bg-slate-50 p-3.5 rounded-xl border border-slate-200">
-            <div class="md:col-span-3">
+        <form id="reportFilterForm" method="GET" action="{{ route('admin.reports.index') }}"
+              style="display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end;"
+              class="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+            <div style="flex: 1 1 210px; min-width: 200px;">
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Report Type</label>
                 <select name="type" id="reportTypeSelect" onchange="this.form.submit()" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs bg-white font-medium">
                     @foreach($reportLabels as $key => $label)
@@ -83,7 +85,7 @@
                 </select>
             </div>
             @if($reportType === 'field_inquiry_report')
-                <div class="md:col-span-4">
+                <div style="flex: 1.3 1 250px; min-width: 220px;">
                     <label class="block text-xs font-semibold text-slate-700 mb-1">Search Option (Field Inquiry)</label>
                     <select name="inquiry_filter" id="inquiryFilterSelect" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs bg-white font-medium">
                         @foreach($inquiryFilterOptions as $fKey => $fLabel)
@@ -92,22 +94,22 @@
                     </select>
                 </div>
             @else
-                <div class="md:col-span-2">
+                <div style="flex: 0.8 1 150px; min-width: 140px;">
                     <label class="block text-xs font-semibold text-slate-700 mb-1">From Date</label>
                     <input type="date" name="from" value="{{ $from }}" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs bg-white">
                 </div>
-                <div class="md:col-span-2">
+                <div style="flex: 0.8 1 150px; min-width: 140px;">
                     <label class="block text-xs font-semibold text-slate-700 mb-1">To Date</label>
                     <input type="date" name="to" value="{{ $to }}" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs bg-white">
                 </div>
             @endif
-            <div class="md:col-span-3">
+            <div style="flex: 1.3 1 240px; min-width: 220px;">
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Auto Search (Type to Filter)</label>
                 <input type="text" name="q" id="reportKeywordInput" value="{{ $keyword }}" placeholder="Hospital, phone, upazila, brand, model..." class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs bg-white">
             </div>
-            <div class="md:col-span-2 flex gap-2">
-                <button type="submit" class="flex-1 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg">Search</button>
-                <a href="{{ route('admin.reports.index', ['type' => $reportType]) }}" class="px-3 py-2 bg-white border border-slate-300 text-slate-700 text-xs font-semibold rounded-lg hover:bg-slate-100">Reset</a>
+            <div style="flex: 0 0 auto; display:flex; gap:8px; align-items:center;">
+                <button type="submit" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg whitespace-nowrap">Search</button>
+                <a href="{{ route('admin.reports.index', ['type' => $reportType]) }}" class="px-3.5 py-2 bg-white border border-slate-300 text-slate-700 text-xs font-semibold rounded-lg hover:bg-slate-100 whitespace-nowrap">Reset</a>
             </div>
         </form>
         @if($reportType === 'field_inquiry_report')
@@ -122,7 +124,8 @@
                     Only Who Has New Demand
                 </a>
                 <a href="{{ route('admin.reports.index', ['type' => 'field_inquiry_report', 'inquiry_filter' => 'reagent_price_all']) }}"
-                   class="px-3 py-1 rounded-full font-semibold {{ ($inquiryFilter ?? '') === 'reagent_price_all' ? 'bg-indigo-600 text-white' : 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100' }}">
+                   style="{{ ($inquiryFilter ?? '') === 'reagent_price_all' ? 'background:#0369a1;color:#fff;' : 'background:#e0f2fe;color:#0369a1;' }}"
+                   class="px-3 py-1 rounded-full font-semibold">
                     Reagent Purchase Price All
                 </a>
             </div>
