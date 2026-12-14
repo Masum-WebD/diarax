@@ -1012,6 +1012,7 @@ class ErpController extends Controller
     public function createFieldInquiry(): View
     {
         $categories = $this->fieldInquiryCategories();
+        $templateRows = $this->fieldInquiryTemplateRows();
         $suggestions = $this->collectFieldInquirySuggestions();
         $hospitals = FieldInquiry::select('hospital_name', 'address', 'upazila', 'district', 'division', 'manager_name', 'manager_phone')
             ->distinct()
@@ -1023,6 +1024,9 @@ class ErpController extends Controller
         return view('admin.erp.field-inquiry-form', [
             'mode' => 'create',
             'inquiry' => null,
+            'groupKey' => null,
+            'groupRows' => collect(),
+            'templateRows' => $templateRows,
             'categories' => $categories,
             'suggestions' => $suggestions,
             'hospitals' => $hospitals,
@@ -1032,22 +1036,161 @@ class ErpController extends Controller
     public function editFieldInquiry(int $id): View
     {
         $inquiry = FieldInquiry::findOrFail($id);
-        $categories = $this->fieldInquiryCategories();
-        $suggestions = $this->collectFieldInquirySuggestions();
-        $hospitals = FieldInquiry::select('hospital_name', 'address', 'upazila', 'district', 'division', 'manager_name', 'manager_phone')
-            ->distinct()
-            ->orderBy('hospital_name')
-            ->get()
-            ->unique('hospital_name')
-            ->values();
+        $groupKey = $inquiry->inquiry_group_id ?: ('single-' . $inquiry->id);
+
+        return $this->editFieldInquiryGroup($groupKey);
+    }
+
+    public function showFieldInquiryGroup(string $group): View
+    {
+        $rows = $this->resolveFieldInquiryGroupRows($group);
+        abort_if($rows->isEmpty(), 404);
+
+        return view('admin.erp.field-inquiry-show', [
+            'groupKey' => $group,
+            'rows' => $rows,
+            'header' => $rows->first(),
+        ]);
+    }
+
+    public function editFieldInquiryGroup(string $group): View
+    {
+        $rows = $this->resolveFieldInquiryGroupRows($group);
+        abort_if($rows->isEmpty(), 404);
 
         return view('admin.erp.field-inquiry-form', [
-            'mode' => 'edit',
-            'inquiry' => $inquiry,
-            'categories' => $categories,
-            'suggestions' => $suggestions,
-            'hospitals' => $hospitals,
+            'mode' => 'edit-group',
+            'inquiry' => $rows->first(),
+            'groupKey' => $group,
+            'groupRows' => $rows,
+            'templateRows' => $this->fieldInquiryTemplateRows(),
+            'categories' => $this->fieldInquiryCategories(),
+            'suggestions' => $this->collectFieldInquirySuggestions(),
+            'hospitals' => FieldInquiry::select('hospital_name', 'address', 'upazila', 'district', 'division', 'manager_name', 'manager_phone')
+                ->distinct()
+                ->orderBy('hospital_name')
+                ->get()
+                ->unique('hospital_name')
+                ->values(),
         ]);
+    }
+
+    public function updateFieldInquiryGroup(Request $request, string $group): RedirectResponse
+    {
+        $existing = $this->resolveFieldInquiryGroupRows($group);
+        abort_if($existing->isEmpty(), 404);
+
+        $base = $request->validate([
+            'hospital_name' => 'required|string|max:255',
+            'address' => 'nullable|string|max:255',
+            'upazila' => 'nullable|string|max:120',
+            'district' => 'nullable|string|max:120',
+            'division' => 'nullable|string|max:120',
+            'manager_name' => 'nullable|string|max:150',
+            'manager_phone' => 'nullable|string|max:50',
+            'items' => 'required|array|min:1',
+            'items.*.category' => 'nullable|string|max:150',
+            'items.*.brand' => 'nullable|string|max:150',
+            'items.*.origin' => 'nullable|string|max:100',
+            'items.*.model' => 'nullable|string|max:150',
+            'items.*.quantity' => 'nullable|integer|min:1',
+            'items.*.purchase_year' => 'nullable|string|max:20',
+            'items.*.purchase_price' => 'nullable|string|max:100',
+            'items.*.new_demand' => 'nullable|string|max:255',
+            'items.*.tech_name' => 'nullable|string|max:150',
+            'items.*.tech_phone' => 'nullable|string|max:50',
+            'items.*.price_items' => 'nullable|array',
+            'items.*.price_items.*.label' => 'nullable|string|max:120',
+            'items.*.price_items.*.value' => 'nullable|string|max:120',
+        ]);
+
+        $actualGroupId = $existing->first()->inquiry_group_id ?: ('FI-' . now()->format('YmdHis') . '-' . Str::random(4));
+        FieldInquiry::whereIn('id', $existing->pluck('id'))->delete();
+
+        foreach ($request->input('items', []) as $item) {
+            $priceItems = $this->normalizePriceItems($item['price_items'] ?? []);
+            $firstPrice = $priceItems[0]['value'] ?? ($item['purchase_price'] ?? null);
+            FieldInquiry::create([
+                'inquiry_group_id' => $actualGroupId,
+                'hospital_name' => $base['hospital_name'],
+                'address' => $base['address'] ?? null,
+                'upazila' => $base['upazila'] ?? null,
+                'district' => $base['district'] ?? null,
+                'division' => $base['division'] ?? null,
+                'manager_name' => $base['manager_name'] ?? null,
+                'manager_phone' => $base['manager_phone'] ?? null,
+                'category' => $item['category'] ?? null,
+                'brand' => $item['brand'] ?? null,
+                'origin' => $item['origin'] ?? null,
+                'model' => $item['model'] ?? null,
+                'quantity' => !empty($item['quantity']) ? (int) $item['quantity'] : 1,
+                'purchase_year' => $item['purchase_year'] ?? null,
+                'purchase_price' => $item['purchase_price'] ?? $firstPrice,
+                'new_demand' => $item['new_demand'] ?? null,
+                'price_items' => $priceItems,
+                'tech_name' => $item['tech_name'] ?? null,
+                'tech_phone' => $item['tech_phone'] ?? null,
+            ]);
+        }
+
+        return redirect()->route('admin.reports.index')
+            ->with('success', "Field Inquiry report for {$base['hospital_name']} updated.");
+    }
+
+    public function destroyFieldInquiryGroup(string $group): RedirectResponse
+    {
+        $rows = $this->resolveFieldInquiryGroupRows($group);
+        abort_if($rows->isEmpty(), 404);
+        FieldInquiry::whereIn('id', $rows->pluck('id'))->delete();
+
+        return redirect()->route('admin.reports.index')->with('success', 'Field Inquiry report group deleted.');
+    }
+
+    protected function resolveFieldInquiryGroupRows(string $group)
+    {
+        $rows = FieldInquiry::where('inquiry_group_id', $group)->orderBy('id', 'asc')->get();
+        if ($rows->isEmpty() && str_starts_with($group, 'single-')) {
+            $id = (int) str_replace('single-', '', $group);
+            $rows = FieldInquiry::where('id', $id)->get();
+        } elseif ($rows->isEmpty() && is_numeric($group)) {
+            $rows = FieldInquiry::where('id', (int) $group)->get();
+        }
+        return $rows;
+    }
+
+    protected function fieldInquiryTemplateRows(): array
+    {
+        return [
+            ['category' => 'Hematology', 'price_items' => [
+                ['label' => 'Machine', 'value' => ''],
+                ['label' => 'Diluent', 'value' => ''],
+                ['label' => 'Lyse 500ml', 'value' => ''],
+                ['label' => 'Lyse 200ml', 'value' => ''],
+                ['label' => 'Clinger 50ml', 'value' => ''],
+            ]],
+            ['category' => 'POCT', 'price_items' => [
+                ['label' => 'Machine', 'value' => ''],
+                ['label' => 'TSH', 'value' => ''],
+                ['label' => 'FT3', 'value' => ''],
+                ['label' => 'FSH', 'value' => ''],
+                ['label' => 'V. D3', 'value' => ''],
+            ]],
+            ['category' => 'Electrolyte', 'price_items' => [
+                ['label' => 'Machine', 'value' => ''],
+                ['label' => 'Reagent', 'value' => ''],
+            ]],
+            ['category' => 'Bio chemistry', 'price_items' => []],
+            ['category' => 'X-ray', 'price_items' => []],
+            ['category' => 'CR/FPD', 'price_items' => []],
+            ['category' => 'Ultrasound', 'price_items' => []],
+            ['category' => 'ECG', 'price_items' => []],
+            ['category' => 'OT Light', 'price_items' => []],
+            ['category' => 'OT Table', 'price_items' => []],
+            ['category' => 'Diathermy', 'price_items' => []],
+            ['category' => 'Monitor', 'price_items' => []],
+            ['category' => 'Anesthesia', 'price_items' => []],
+            ['category' => 'Autoclave', 'price_items' => []],
+        ];
     }
 
     public function fieldInquirySuggestions(): \Illuminate\Http\JsonResponse
@@ -1277,14 +1420,7 @@ class ErpController extends Controller
 
     public function printFieldInquiryGroup(string $group): View
     {
-        $rows = FieldInquiry::where('inquiry_group_id', $group)
-            ->orderBy('id', 'asc')
-            ->get();
-
-        if ($rows->isEmpty() && is_numeric($group)) {
-            $rows = FieldInquiry::where('id', (int) $group)->get();
-        }
-
+        $rows = $this->resolveFieldInquiryGroupRows($group);
         abort_if($rows->isEmpty(), 404);
 
         $padSettings = ErpInvoiceSetting::current();

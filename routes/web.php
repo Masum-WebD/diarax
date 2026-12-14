@@ -116,6 +116,10 @@ Route::prefix('admin')->name('admin.')->middleware('auth')->group(function () {
     Route::post('/erp-settings', [ErpController::class, 'updateInvoiceSettings'])->name('erp.settings.update');
     Route::get('/field-inquiries/create', [ErpController::class, 'createFieldInquiry'])->name('field-inquiries.create');
     Route::get('/field-inquiries/suggestions', [ErpController::class, 'fieldInquirySuggestions'])->name('field-inquiries.suggestions');
+    Route::get('/field-inquiries/view/{group}', [ErpController::class, 'showFieldInquiryGroup'])->name('field-inquiries.show');
+    Route::get('/field-inquiries/group/{group}/edit', [ErpController::class, 'editFieldInquiryGroup'])->name('field-inquiries.edit-group');
+    Route::put('/field-inquiries/group/{group}', [ErpController::class, 'updateFieldInquiryGroup'])->name('field-inquiries.update-group');
+    Route::delete('/field-inquiries/group/{group}', [ErpController::class, 'destroyFieldInquiryGroup'])->name('field-inquiries.destroy-group');
     Route::get('/field-inquiries/print/{group}', [ErpController::class, 'printFieldInquiryGroup'])->name('field-inquiries.print');
     Route::post('/field-inquiries', [ErpController::class, 'storeFieldInquiry'])->name('field-inquiries.store');
     Route::get('/field-inquiries/{id}/edit', [ErpController::class, 'editFieldInquiry'])->name('field-inquiries.edit');

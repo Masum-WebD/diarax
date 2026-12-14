@@ -949,7 +949,10 @@ class MedicalPortalTest extends TestCase
         $this->actingAs($admin)->get(route('admin.field-inquiries.create'))
             ->assertOk()
             ->assertSee('Hematology')
-            ->assertSee('POCT');
+            ->assertSee('POCT')
+            ->assertSee('Autoclave')
+            ->assertSee('Diluent')
+            ->assertSee('TSH');
 
         $this->actingAs($admin)->post(route('admin.field-inquiries.store'), [
             'hospital_name' => 'Grouped Test Clinic',
@@ -986,17 +989,19 @@ class MedicalPortalTest extends TestCase
         $rows = \App\Models\FieldInquiry::where('hospital_name', 'Grouped Test Clinic')->get();
         $this->assertCount(2, $rows);
         $this->assertEquals($rows[0]->inquiry_group_id, $rows[1]->inquiry_group_id);
+        $groupKey = $rows[0]->inquiry_group_id;
 
+        // Compact index list on /admin/reports
         $this->actingAs($admin)->get(route('admin.reports.index', [
-            'type' => 'field_inquiry_report',
             'inquiry_filter' => 'new_demand_all',
             'q' => 'Bakergonj',
         ]))->assertOk()
             ->assertSee('Grouped Test Clinic')
-            ->assertSee('75 Per Test')
-            ->assertSee('Diluent')
-            ->assertSee('TSH')
-            ->assertSee('Print');
+            ->assertSee('2 Categories')
+            ->assertSee('View')
+            ->assertSee('Edit')
+            ->assertSee('Print')
+            ->assertSee('Delete');
 
         // Direct /admin/reports defaults to Field Inquiry Report
         $this->actingAs($admin)->get(route('admin.reports.index'))
@@ -1011,26 +1016,41 @@ class MedicalPortalTest extends TestCase
         ]))->assertOk()
             ->assertSee('Grouped Test Clinic');
 
-        $this->actingAs($admin)->get(route('admin.field-inquiries.print', $rows[0]->inquiry_group_id))
+        // View page shows full breakdown
+        $this->actingAs($admin)->get(route('admin.field-inquiries.show', $groupKey))
+            ->assertOk()
+            ->assertSee('75 Per Test')
+            ->assertSee('Diluent')
+            ->assertSee('TSH');
+
+        $this->actingAs($admin)->get(route('admin.field-inquiries.print', $groupKey))
             ->assertOk()
             ->assertSee('Grouped Test Clinic')
             ->assertSee('75 Per Test');
 
-        $this->actingAs($admin)->get(route('admin.field-inquiries.edit', $rows[0]->id))
+        $this->actingAs($admin)->get(route('admin.field-inquiries.edit-group', $groupKey))
             ->assertOk()
             ->assertSee('75 Per Test');
 
-        $this->actingAs($admin)->put(route('admin.field-inquiries.update', $rows[0]->id), [
+        $this->actingAs($admin)->put(route('admin.field-inquiries.update-group', $groupKey), [
             'hospital_name' => 'Grouped Test Clinic',
-            'category' => 'Hematology',
-            'quantity' => 2,
-            'price_items' => [
-                ['label' => 'Machine', 'value' => '70 Per Test'],
+            'items' => [
+                [
+                    'category' => 'Hematology',
+                    'quantity' => 2,
+                    'price_items' => [
+                        ['label' => 'Machine', 'value' => '70 Per Test'],
+                    ],
+                ],
             ],
         ])->assertSessionHas('success');
 
-        $this->assertEquals('70 Per Test', $rows[0]->fresh()->price_items[0]['value']);
+        $updated = \App\Models\FieldInquiry::where('hospital_name', 'Grouped Test Clinic')->firstOrFail();
+        $this->assertEquals('70 Per Test', $updated->price_items[0]['value']);
 
-        \App\Models\FieldInquiry::where('hospital_name', 'Grouped Test Clinic')->delete();
+        $this->actingAs($admin)->delete(route('admin.field-inquiries.destroy-group', $groupKey))
+            ->assertSessionHas('success');
+
+        $this->assertEquals(0, \App\Models\FieldInquiry::where('hospital_name', 'Grouped Test Clinic')->count());
     }
 }

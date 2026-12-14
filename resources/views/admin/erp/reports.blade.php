@@ -258,88 +258,63 @@
                         </tr>
                     @elseif($reportType === 'field_inquiry_report')
                         <tr class="border-b border-slate-300">
-                            <th class="px-3 py-2.5 border-r border-slate-200">SN</th>
-                            <th class="px-3 py-2.5 border-r border-slate-200">Hospital / Clinic Name &amp; Address</th>
-                            <th class="px-3 py-2.5 border-r border-slate-200">Upazila / District / Division</th>
-                            <th class="px-3 py-2.5 border-r border-slate-200">Manager &amp; Phone Number</th>
-                            <th class="px-3 py-2.5 border-r border-slate-200">Category</th>
-                            <th class="px-3 py-2.5 border-r border-slate-200">Brand</th>
-                            <th class="px-3 py-2.5 border-r border-slate-200">Origin</th>
-                            <th class="px-3 py-2.5 border-r border-slate-200">Model</th>
-                            <th class="px-3 py-2.5 border-r border-slate-200">QTY &amp; Year</th>
-                            <th class="px-3 py-2.5 border-r border-slate-200 min-w-[200px]">Purchase Price</th>
-                            <th class="px-3 py-2.5 border-r border-slate-200">Tech. Name &amp; Number</th>
-                            <th class="px-3 py-2.5 border-r border-slate-200 text-rose-700">New Demand</th>
-                            <th class="px-3 py-2.5 text-right">Action (Edit / Print / Delete)</th>
+                            <th class="px-4 py-3">SN</th>
+                            <th class="px-4 py-3">Hospital / Clinic Name &amp; Address</th>
+                            <th class="px-4 py-3">Upazila / District / Division</th>
+                            <th class="px-4 py-3">Manager &amp; Phone Number</th>
+                            <th class="px-4 py-3">Categories &amp; New Demand Summary</th>
+                            <th class="px-4 py-3 text-right">Action (View / Edit / Print / Delete)</th>
                         </tr>
                     @endif
                 </thead>
                 <tbody class="divide-y divide-slate-200">
                     @if($reportType === 'field_inquiry_report')
                         @php
-                            $groupedInquiries = $rows->groupBy(fn ($r) => $r->inquiry_group_id ?: strtolower(trim((string) $r->hospital_name)));
-                            $sn = 1;
+                            $groupedInquiries = $rows->groupBy(fn ($r) => $r->inquiry_group_id ?: ('single-' . $r->id));
+                            $sn = ($summary['paginator']?->firstItem() ?? 1);
                         @endphp
-                        @forelse($groupedInquiries as $groupRows)
-                            @php $rowspan = $groupRows->count(); @endphp
-                            @foreach($groupRows as $gIdx => $row)
-                                <tr class="hover:bg-slate-50 align-top border-b border-slate-200">
-                                    @if($gIdx === 0)
-                                        <td rowspan="{{ $rowspan }}" class="px-3 py-2.5 font-bold text-slate-700 border-r border-slate-200 bg-white">{{ str_pad((string) $sn++, 2, '0', STR_PAD_LEFT) }}</td>
-                                        <td rowspan="{{ $rowspan }}" class="px-3 py-2.5 border-r border-slate-200 bg-white">
-                                            <div class="font-bold text-slate-900">{{ $row->hospital_name }}</div>
-                                            <div class="text-slate-500 mt-0.5">{{ $row->address }}</div>
-                                        </td>
-                                        <td rowspan="{{ $rowspan }}" class="px-3 py-2.5 border-r border-slate-200 bg-white">
-                                            {{ collect([$row->upazila, $row->district, $row->division])->filter()->implode(', ') ?: '—' }}
-                                        </td>
-                                        <td rowspan="{{ $rowspan }}" class="px-3 py-2.5 border-r border-slate-200 bg-white">
-                                            <div class="font-semibold text-slate-800">{{ $row->manager_name ?? '—' }}</div>
-                                            <div class="text-slate-500">{{ $row->manager_phone ?? '' }}</div>
-                                        </td>
+                        @forelse($groupedInquiries as $groupKey => $groupRows)
+                            @php
+                                $first = $groupRows->first();
+                                $demands = $groupRows->pluck('new_demand')->filter(fn ($d) => trim((string) $d) !== '' && trim((string) $d) !== '-')->unique()->values();
+                            @endphp
+                            <tr class="hover:bg-slate-50 align-middle">
+                                <td class="px-4 py-3 font-bold text-slate-700">{{ str_pad((string) $sn++, 2, '0', STR_PAD_LEFT) }}</td>
+                                <td class="px-4 py-3">
+                                    <div class="font-bold text-slate-900">{{ $first->hospital_name }}</div>
+                                    <div class="text-slate-500 text-[11px]">{{ $first->address ?? '—' }}</div>
+                                </td>
+                                <td class="px-4 py-3 text-slate-700">
+                                    {{ collect([$first->upazila, $first->district, $first->division])->filter()->implode(', ') ?: '—' }}
+                                </td>
+                                <td class="px-4 py-3">
+                                    <div class="font-semibold text-slate-800">{{ $first->manager_name ?? '—' }}</div>
+                                    <div class="text-slate-500 text-[11px]">{{ $first->manager_phone ?? '' }}</div>
+                                </td>
+                                <td class="px-4 py-3">
+                                    <span class="inline-block px-2 py-0.5 rounded-full bg-slate-100 text-slate-800 font-semibold text-[11px]">
+                                        {{ $groupRows->count() }} Categories
+                                    </span>
+                                    @if($demands->isNotEmpty())
+                                        <span class="inline-block ml-1 px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 font-semibold text-[11px]">
+                                            Demand: {{ $demands->take(3)->implode(', ') }}{{ $demands->count() > 3 ? '...' : '' }}
+                                        </span>
                                     @endif
-                                    <td class="px-3 py-2.5 font-semibold text-slate-900 border-r border-slate-200">{{ $row->category ?? '—' }}</td>
-                                    <td class="px-3 py-2.5 border-r border-slate-200">{{ $row->brand ?? '' }}</td>
-                                    <td class="px-3 py-2.5 border-r border-slate-200">{{ $row->origin ?? '' }}</td>
-                                    <td class="px-3 py-2.5 font-mono border-r border-slate-200">{{ $row->model ?? '' }}</td>
-                                    <td class="px-3 py-2.5 border-r border-slate-200">
-                                        {{ $row->quantity }} {{ $row->purchase_year ? '(' . $row->purchase_year . ')' : '' }}
-                                    </td>
-                                    <td class="p-0 border-r border-slate-200">
-                                        @php $pItems = $row->price_items ?? []; @endphp
-                                        @if(!empty($pItems) && count($pItems) > 0)
-                                            <table class="w-full text-[11px] border-collapse">
-                                                @foreach($pItems as $pi)
-                                                    <tr class="border-b last:border-b-0 border-slate-200">
-                                                        <td class="px-2 py-1 border-r border-slate-200 font-medium text-slate-700 w-1/2">{{ $pi['label'] ?? '' }}</td>
-                                                        <td class="px-2 py-1 text-center font-semibold text-slate-900">{{ $pi['value'] ?? '' }}</td>
-                                                    </tr>
-                                                @endforeach
-                                            </table>
-                                        @else
-                                            <div class="px-3 py-2 text-center font-semibold text-slate-800">
-                                                {{ $row->purchase_price ?: ($row->reagent_purchase_price ?: '—') }}
-                                            </div>
-                                        @endif
-                                    </td>
-                                    <td class="px-3 py-2.5 border-r border-slate-200">
-                                        {{ $row->tech_name ?? '' }}{{ $row->tech_phone ? ' - ' . $row->tech_phone : '' }}
-                                    </td>
-                                    <td class="px-3 py-2.5 border-r border-slate-200 font-semibold text-rose-600">{{ $row->new_demand ?? '' }}</td>
-                                    <td class="px-3 py-2.5 text-right whitespace-nowrap">
-                                        <a href="{{ route('admin.field-inquiries.edit', $row->id) }}" class="text-blue-600 hover:underline font-semibold mr-2">Edit</a>
-                                        <a href="{{ route('admin.field-inquiries.print', $row->inquiry_group_id ?: $row->id) }}" target="_blank" class="text-emerald-600 hover:underline font-semibold mr-2">Print</a>
-                                        <form method="POST" action="{{ route('admin.field-inquiries.destroy', $row->id) }}" class="inline" onsubmit="return confirm('Delete this record?')">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="text-rose-600 hover:underline font-semibold">Delete</button>
-                                        </form>
-                                    </td>
-                                </tr>
-                            @endforeach
+                                </td>
+                                <td class="px-4 py-3 text-right whitespace-nowrap">
+                                    <a href="{{ route('admin.field-inquiries.show', $groupKey) }}" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-lg font-semibold mr-1">View</a>
+                                    <a href="{{ route('admin.field-inquiries.edit-group', $groupKey) }}" class="px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-lg font-semibold mr-1">Edit</a>
+                                    <a href="{{ route('admin.field-inquiries.print', $groupKey) }}" target="_blank" class="px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-lg font-semibold mr-1">Print</a>
+                                    <form method="POST" action="{{ route('admin.field-inquiries.destroy-group', $groupKey) }}" class="inline" onsubmit="return confirm('Delete entire report for {{ addslashes($first->hospital_name) }}?')">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-lg font-semibold">Delete</button>
+                                    </form>
+                                </td>
+                            </tr>
                         @empty
                             <tr>
-                                <td colspan="13" class="px-4 py-8 text-center text-slate-400">No field inquiry records found for this filter.</td>
+                                <td colspan="6" class="px-4 py-8 text-center text-slate-400">No field inquiry records found for this filter.</td>
                             </tr>
                         @endforelse
                     @else

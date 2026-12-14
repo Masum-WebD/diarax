@@ -1,28 +1,69 @@
 @extends('layouts.admin')
 
-@section('title', ($mode === 'edit' ? 'Edit Field Inquiry' : 'Add Field Inquiry') . ' • BIOMEDICAL TRADE')
-@section('page_title', $mode === 'edit' ? 'Edit Field Inquiry Record' : 'New Field Inquiry Report Form')
+@section('title', ($mode === 'edit-group' ? 'Edit Field Inquiry' : 'Add Field Inquiry') . ' • BIOMEDICAL TRADE')
+@section('page_title', $mode === 'edit-group' ? 'Edit Field Inquiry Report Form' : 'New Field Inquiry Report Form')
 
 @section('content')
-<div class="max-w-7xl mx-auto space-y-6">
+@php
+    $isEdit = $mode === 'edit-group';
+    $formAction = $isEdit ? route('admin.field-inquiries.update-group', $groupKey) : route('admin.field-inquiries.store');
+
+    // Build rows to render: in edit mode merge existing rows with template or render existing rows; in create mode render all 14 PDF rows
+    $rowsToRender = [];
+    if ($isEdit && $groupRows->count() > 0) {
+        foreach ($groupRows as $gr) {
+            $rowsToRender[] = [
+                'category' => $gr->category,
+                'brand' => $gr->brand,
+                'origin' => $gr->origin,
+                'model' => $gr->model,
+                'quantity' => $gr->quantity ?? 1,
+                'purchase_year' => $gr->purchase_year,
+                'purchase_price' => $gr->purchase_price,
+                'price_items' => $gr->price_items ?? [],
+                'tech_name' => $gr->tech_name,
+                'tech_phone' => $gr->tech_phone,
+                'new_demand' => $gr->new_demand,
+            ];
+        }
+    } else {
+        foreach ($templateRows as $tpl) {
+            $rowsToRender[] = [
+                'category' => $tpl['category'],
+                'brand' => '',
+                'origin' => '',
+                'model' => '',
+                'quantity' => 1,
+                'purchase_year' => '',
+                'purchase_price' => '',
+                'price_items' => $tpl['price_items'],
+                'tech_name' => '',
+                'tech_phone' => '',
+                'new_demand' => '',
+            ];
+        }
+    }
+@endphp
+
+<div class="max-w-full mx-auto space-y-5">
     <!-- Top Action Bar -->
     <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-wrap items-center justify-between gap-4">
         <div>
             <h2 class="text-lg font-bold text-slate-900">
-                {{ $mode === 'edit' ? 'Edit Field Inquiry #' . $inquiry->id : 'Field Inquiry Report Form — Hospital Dedicated Usable Machine List' }}
+                {{ $isEdit ? 'Edit Field Inquiry Report — ' . ($inquiry->hospital_name ?? '') : 'Field Inquiry Report Form — Hospital (Dedicated) Usable All Machine List' }}
             </h2>
             <p class="text-xs text-slate-500 mt-1">
-                Add one or multiple machine categories &amp; nested purchase/reagent price items under the same hospital and manager. Start typing in any field to see suggestions.
+                All 14 categories and Purchase Price sub-rows (Hematology, POCT, Electrolyte) are pre-listed. Just enter the values and save.
             </p>
         </div>
         <div class="flex items-center gap-2">
-            <a href="{{ route('admin.reports.index', ['type' => 'field_inquiry_report']) }}"
+            <a href="{{ route('admin.reports.index') }}"
                class="px-4 py-2 border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-xl transition">
-                &larr; Back to Reports
+                &larr; Back to Reports List
             </a>
             <button type="submit" form="fieldInquiryMainForm"
                     class="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-sm transition">
-                {{ $mode === 'edit' ? 'Update Record' : 'Save Field Inquiry Report' }}
+                {{ $isEdit ? 'Update Report' : 'Save Field Inquiry Report' }}
             </button>
         </div>
     </div>
@@ -43,23 +84,20 @@
     <datalist id="dl-tech-phone">@foreach($suggestions['tech_phone'] as $v)<option value="{{ $v }}">@endforeach</datalist>
     <datalist id="dl-price-label">@foreach($suggestions['price_label'] as $v)<option value="{{ $v }}">@endforeach</datalist>
 
-    <form id="fieldInquiryMainForm"
-          method="POST"
-          action="{{ $mode === 'edit' ? route('admin.field-inquiries.update', $inquiry->id) : route('admin.field-inquiries.store') }}"
-          class="space-y-6">
+    <form id="fieldInquiryMainForm" method="POST" action="{{ $formAction }}" class="space-y-5">
         @csrf
-        @if($mode === 'edit')
+        @if($isEdit)
             @method('PUT')
         @endif
 
         <!-- 1. Hospital / Clinic & Manager Info -->
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
-            <div class="flex items-center justify-between border-b border-slate-200 pb-3 mb-4">
-                <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider">1. Hospital / Clinic &amp; Manager Information</h3>
-                <span class="text-[11px] text-slate-400">Selecting an existing hospital auto-fills address &amp; manager</span>
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-2.5 mb-4">
+                <h3 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider">1. Hospital / Clinic &amp; Manager Information</h3>
+                <span class="text-[11px] text-slate-400">Typing shows suggestions; selecting an existing hospital auto-fills details</span>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
                 <div class="md:col-span-2">
                     <label class="block font-semibold text-slate-700 mb-1">Hospital / Clinic / Diagnostic Name *</label>
                     <input type="text" name="hospital_name" id="fi_hospital_name" list="dl-hospital" required
@@ -67,179 +105,170 @@
                            placeholder="e.g. Digital Lifecare Clinic & Diagnostic Center"
                            class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
                 </div>
-                <div>
+                <div class="md:col-span-2">
                     <label class="block font-semibold text-slate-700 mb-1">Address</label>
                     <input type="text" name="address" id="fi_address" list="dl-address"
                            value="{{ old('address', $inquiry->address ?? '') }}"
-                           placeholder="Band Road, Bakergonj..."
+                           placeholder="Band Road, Bakergonj, Barisal"
                            class="w-full px-3 py-2 border border-slate-300 rounded-lg">
                 </div>
                 <div>
                     <label class="block font-semibold text-slate-700 mb-1">Upazila</label>
                     <input type="text" name="upazila" id="fi_upazila" list="dl-upazila"
                            value="{{ old('upazila', $inquiry->upazila ?? '') }}"
-                           placeholder="e.g. Bakergonj"
+                           placeholder="Bakergonj"
                            class="w-full px-3 py-2 border border-slate-300 rounded-lg">
                 </div>
                 <div>
                     <label class="block font-semibold text-slate-700 mb-1">District</label>
                     <input type="text" name="district" id="fi_district" list="dl-district"
                            value="{{ old('district', $inquiry->district ?? '') }}"
-                           placeholder="e.g. Barisal"
+                           placeholder="Barisal"
                            class="w-full px-3 py-2 border border-slate-300 rounded-lg">
                 </div>
                 <div>
                     <label class="block font-semibold text-slate-700 mb-1">Division</label>
                     <input type="text" name="division" id="fi_division" list="dl-division"
                            value="{{ old('division', $inquiry->division ?? '') }}"
-                           placeholder="e.g. Barisal"
+                           placeholder="Barisal"
                            class="w-full px-3 py-2 border border-slate-300 rounded-lg">
                 </div>
-                <div>
-                    <label class="block font-semibold text-slate-700 mb-1">Manager Name</label>
-                    <input type="text" name="manager_name" id="fi_manager_name" list="dl-manager-name"
-                           value="{{ old('manager_name', $inquiry->manager_name ?? '') }}"
-                           placeholder="e.g. Md. Rasel"
-                           class="w-full px-3 py-2 border border-slate-300 rounded-lg">
-                </div>
-                <div>
-                    <label class="block font-semibold text-slate-700 mb-1">Manager Phone Number</label>
-                    <input type="text" name="manager_phone" id="fi_manager_phone" list="dl-manager-phone"
-                           value="{{ old('manager_phone', $inquiry->manager_phone ?? '') }}"
-                           placeholder="01911113162"
-                           class="w-full px-3 py-2 border border-slate-300 rounded-lg">
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Manager Name</label>
+                        <input type="text" name="manager_name" id="fi_manager_name" list="dl-manager-name"
+                               value="{{ old('manager_name', $inquiry->manager_name ?? '') }}"
+                               placeholder="Md. Rasel"
+                               class="w-full px-2.5 py-2 border border-slate-300 rounded-lg">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Manager Phone</label>
+                        <input type="text" name="manager_phone" id="fi_manager_phone" list="dl-manager-phone"
+                               value="{{ old('manager_phone', $inquiry->manager_phone ?? '') }}"
+                               placeholder="01911113162"
+                               class="w-full px-2.5 py-2 border border-slate-300 rounded-lg">
+                    </div>
                 </div>
             </div>
         </div>
 
-        <!-- 2. Categories & Machines List -->
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
+        <!-- 2. Spreadsheet-style 14 Categories Table -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-slate-50">
                 <div>
-                    <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider">2. Machine Categories &amp; Purchase Price Breakdown</h3>
-                    <p class="text-[11px] text-slate-500">Select Category from dropdown, then add one or multiple price/reagent sub-items (e.g. Machine: 75 Per Test, Diluent: 8000/-, TSH: 170/-).</p>
+                    <h3 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider">2. Machine Categories &amp; Purchase Price Sheet</h3>
+                    <p class="text-[11px] text-slate-500">Enter values directly into each category row. Use "+ Sub" on any row to add extra reagent/price lines if needed.</p>
                 </div>
-                @if($mode === 'create')
-                    <button type="button" onclick="addCategoryBlock()"
-                            class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow-xs transition">
-                        + Add Another Category / Machine
-                    </button>
-                @endif
+                <button type="button" onclick="addExtraCategoryRow()"
+                        class="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg transition">
+                    + Add Extra Category
+                </button>
             </div>
 
-            <div id="categoryBlocksContainer" class="space-y-4">
-                @if($mode === 'edit')
-                    @php
-                        $editPrices = $inquiry->price_items ?? [];
-                        if (empty($editPrices) && !empty($inquiry->purchase_price)) {
-                            $editPrices = [['label' => 'Machine', 'value' => $inquiry->purchase_price]];
-                        }
-                        if (empty($editPrices)) {
-                            $editPrices = [['label' => 'Machine', 'value' => '']];
-                        }
-                    @endphp
-                    <div class="category-block border border-slate-200 rounded-xl p-4 bg-slate-50/70 space-y-4 text-xs">
-                        <div class="grid grid-cols-1 md:grid-cols-6 gap-3">
-                            <div>
-                                <label class="block font-semibold text-slate-700 mb-1">Category *</label>
-                                <select name="category" required class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white">
-                                    <option value="">-- Select Category --</option>
-                                    @foreach($categories as $cat)
-                                        <option value="{{ $cat }}" {{ ($inquiry->category ?? '') === $cat ? 'selected' : '' }}>{{ $cat }}</option>
-                                    @endforeach
-                                </select>
-                            </div>
-                            <div>
-                                <label class="block font-semibold text-slate-700 mb-1">Brand</label>
-                                <input type="text" name="brand" list="dl-brand" value="{{ old('brand', $inquiry->brand) }}" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white">
-                            </div>
-                            <div>
-                                <label class="block font-semibold text-slate-700 mb-1">Origin</label>
-                                <input type="text" name="origin" list="dl-origin" value="{{ old('origin', $inquiry->origin) }}" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white">
-                            </div>
-                            <div>
-                                <label class="block font-semibold text-slate-700 mb-1">Model</label>
-                                <input type="text" name="model" list="dl-model" value="{{ old('model', $inquiry->model) }}" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white">
-                            </div>
-                            <div>
-                                <label class="block font-semibold text-slate-700 mb-1">Qty</label>
-                                <input type="number" name="quantity" min="1" value="{{ old('quantity', $inquiry->quantity ?? 1) }}" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white">
-                            </div>
-                            <div>
-                                <label class="block font-semibold text-slate-700 mb-1">Purchase Year</label>
-                                <input type="text" name="purchase_year" value="{{ old('purchase_year', $inquiry->purchase_year) }}" placeholder="2025" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white">
-                            </div>
-                        </div>
-
-                        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
-                            <div class="md:col-span-6 bg-white border border-slate-200 rounded-xl p-3 space-y-2">
-                                <div class="flex items-center justify-between">
-                                    <span class="font-bold text-slate-800">Purchase Price / Reagent Sub-Items</span>
-                                    <button type="button" onclick="addPriceSubRow(this, 'edit')" class="px-2.5 py-1 bg-slate-900 text-white rounded-lg text-[11px] font-semibold">+ Add Sub-Row</button>
-                                </div>
-                                <div class="price-subrows space-y-2">
-                                    @foreach($editPrices as $piIdx => $pi)
-                                        <div class="price-subrow grid grid-cols-12 gap-2 items-center">
-                                            <input type="text" name="price_items[{{ $piIdx }}][label]" list="dl-price-label" value="{{ $pi['label'] ?? '' }}" placeholder="Item (e.g. Machine, Diluent, TSH)" class="col-span-5 px-2.5 py-1.5 border border-slate-300 rounded">
-                                            <input type="text" name="price_items[{{ $piIdx }}][value]" value="{{ $pi['value'] ?? '' }}" placeholder="Price / Rate (e.g. 75 Per Test, 8000/-)" class="col-span-6 px-2.5 py-1.5 border border-slate-300 rounded">
-                                            <button type="button" onclick="this.closest('.price-subrow').remove()" class="col-span-1 text-rose-600 font-bold text-center">&times;</button>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs border-collapse">
+                    <thead class="bg-slate-100 text-slate-700 uppercase text-[11px] border-b border-slate-300">
+                        <tr>
+                            <th class="px-3 py-2.5 border-r border-slate-200 min-w-[130px]">Category</th>
+                            <th class="px-2 py-2.5 border-r border-slate-200 min-w-[100px]">Brand</th>
+                            <th class="px-2 py-2.5 border-r border-slate-200 min-w-[90px]">Origin</th>
+                            <th class="px-2 py-2.5 border-r border-slate-200 min-w-[100px]">Model</th>
+                            <th class="px-2 py-2.5 border-r border-slate-200 min-w-[115px]">QTY &amp; Year</th>
+                            <th class="px-2 py-2.5 border-r border-slate-200 min-w-[270px]">Purchase Price:</th>
+                            <th class="px-2 py-2.5 border-r border-slate-200 min-w-[160px]">Tech. Name &amp; Number</th>
+                            <th class="px-2 py-2.5 border-r border-slate-200 min-w-[125px] text-rose-700">New Demand:</th>
+                            <th class="px-2 py-2.5 text-center w-10">Del</th>
+                        </tr>
+                    </thead>
+                    <tbody id="sheetRowsBody" class="divide-y divide-slate-200">
+                        @foreach($rowsToRender as $rIdx => $r)
+                            @php $pItems = $r['price_items'] ?? []; @endphp
+                            <tr class="sheet-row align-top hover:bg-slate-50/60">
+                                <td class="px-2.5 py-2 border-r border-slate-200 bg-slate-50/40">
+                                    <input type="text" name="items[{{ $rIdx }}][category]" value="{{ $r['category'] }}"
+                                           class="w-full px-2 py-1.5 font-bold text-slate-900 bg-white border border-slate-300 rounded">
+                                </td>
+                                <td class="px-1.5 py-2 border-r border-slate-200">
+                                    <input type="text" name="items[{{ $rIdx }}][brand]" list="dl-brand" value="{{ $r['brand'] }}" placeholder="Brand"
+                                           class="w-full px-2 py-1.5 border border-slate-300 rounded bg-white">
+                                </td>
+                                <td class="px-1.5 py-2 border-r border-slate-200">
+                                    <input type="text" name="items[{{ $rIdx }}][origin]" list="dl-origin" value="{{ $r['origin'] }}" placeholder="Origin"
+                                           class="w-full px-2 py-1.5 border border-slate-300 rounded bg-white">
+                                </td>
+                                <td class="px-1.5 py-2 border-r border-slate-200">
+                                    <input type="text" name="items[{{ $rIdx }}][model]" list="dl-model" value="{{ $r['model'] }}" placeholder="Model"
+                                           class="w-full px-2 py-1.5 border border-slate-300 rounded bg-white">
+                                </td>
+                                <td class="px-1.5 py-2 border-r border-slate-200">
+                                    <div class="flex gap-1">
+                                        <input type="number" name="items[{{ $rIdx }}][quantity]" min="1" value="{{ $r['quantity'] }}" title="Qty"
+                                               class="w-12 px-1.5 py-1.5 border border-slate-300 rounded bg-white text-center">
+                                        <input type="text" name="items[{{ $rIdx }}][purchase_year]" value="{{ $r['purchase_year'] }}" placeholder="Year"
+                                               class="w-16 px-1.5 py-1.5 border border-slate-300 rounded bg-white">
+                                    </div>
+                                </td>
+                                <td class="px-2 py-2 border-r border-slate-200">
+                                    @if(count($pItems) > 0)
+                                        <div class="subrows-box space-y-1">
+                                            @foreach($pItems as $sIdx => $pi)
+                                                <div class="subrow-item flex gap-1 items-center">
+                                                    <input type="text" name="items[{{ $rIdx }}][price_items][{{ $sIdx }}][label]" list="dl-price-label"
+                                                           value="{{ $pi['label'] ?? '' }}"
+                                                           class="w-1/2 px-2 py-1 border border-slate-300 rounded bg-slate-50 font-semibold text-slate-800 text-[11px]">
+                                                    <input type="text" name="items[{{ $rIdx }}][price_items][{{ $sIdx }}][value]"
+                                                           value="{{ $pi['value'] ?? '' }}" placeholder="Enter price..."
+                                                           class="w-1/2 px-2 py-1 border border-slate-300 rounded bg-white text-[11px]">
+                                                    <button type="button" onclick="this.closest('.subrow-item').remove()" class="text-rose-500 hover:text-rose-700 font-bold px-1">&times;</button>
+                                                </div>
+                                            @endforeach
                                         </div>
-                                    @endforeach
-                                </div>
-                            </div>
-                            <div class="md:col-span-2">
-                                <label class="block font-semibold text-slate-700 mb-1">Tech. Name</label>
-                                <input type="text" name="tech_name" list="dl-tech-name" value="{{ old('tech_name', $inquiry->tech_name) }}" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white">
-                            </div>
-                            <div class="md:col-span-2">
-                                <label class="block font-semibold text-slate-700 mb-1">Tech. Number</label>
-                                <input type="text" name="tech_phone" list="dl-tech-phone" value="{{ old('tech_phone', $inquiry->tech_phone) }}" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white">
-                            </div>
-                            <div class="md:col-span-2">
-                                <label class="block font-semibold text-rose-700 mb-1">New Demand</label>
-                                <input type="text" name="new_demand" list="dl-new-demand" value="{{ old('new_demand', $inquiry->new_demand) }}" placeholder="Reagent & Machine" class="w-full px-3 py-2 border border-rose-300 rounded-lg bg-white">
-                            </div>
-                        </div>
-                    </div>
-                @endif
+                                        <button type="button" onclick="addSubRowToRow(this, {{ $rIdx }})" class="mt-1 text-[10px] font-bold text-blue-600 hover:underline">+ Add Sub-Row</button>
+                                    @else
+                                        <div class="single-price-wrap">
+                                            <input type="text" name="items[{{ $rIdx }}][purchase_price]" value="{{ $r['purchase_price'] }}"
+                                                   placeholder="e.g. 1,20,000 or -"
+                                                   class="w-full px-2 py-1.5 border border-slate-300 rounded bg-white">
+                                        </div>
+                                        <div class="subrows-box space-y-1 mt-1"></div>
+                                        <button type="button" onclick="addSubRowToRow(this, {{ $rIdx }})" class="mt-1 text-[10px] font-bold text-blue-600 hover:underline">+ Sub</button>
+                                    @endif
+                                </td>
+                                <td class="px-1.5 py-2 border-r border-slate-200">
+                                    <div class="space-y-1">
+                                        <input type="text" name="items[{{ $rIdx }}][tech_name]" list="dl-tech-name" value="{{ $r['tech_name'] }}" placeholder="Tech Name"
+                                               class="w-full px-2 py-1 border border-slate-300 rounded bg-white text-[11px]">
+                                        <input type="text" name="items[{{ $rIdx }}][tech_phone]" list="dl-tech-phone" value="{{ $r['tech_phone'] }}" placeholder="Tech Phone"
+                                               class="w-full px-2 py-1 border border-slate-300 rounded bg-white text-[11px]">
+                                    </div>
+                                </td>
+                                <td class="px-1.5 py-2 border-r border-slate-200">
+                                    <input type="text" name="items[{{ $rIdx }}][new_demand]" list="dl-new-demand" value="{{ $r['new_demand'] }}" placeholder="e.g. Reagent"
+                                           class="w-full px-2 py-1.5 border border-rose-300 rounded bg-white text-rose-700 font-semibold">
+                                </td>
+                                <td class="px-1.5 py-2 text-center">
+                                    <button type="button" onclick="this.closest('tr').remove()" class="text-rose-500 hover:text-rose-700 font-bold text-base" title="Remove row">&times;</button>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
             </div>
         </div>
 
         <div class="flex justify-end gap-3">
-            <a href="{{ route('admin.reports.index', ['type' => 'field_inquiry_report']) }}" class="px-5 py-2.5 border border-slate-300 bg-white rounded-xl text-xs font-semibold text-slate-700">Cancel</a>
+            <a href="{{ route('admin.reports.index') }}" class="px-5 py-2.5 border border-slate-300 bg-white rounded-xl text-xs font-semibold text-slate-700">Cancel</a>
             <button type="submit" class="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-sm">
-                {{ $mode === 'edit' ? 'Update Field Inquiry' : 'Save All Categories to Report' }}
+                {{ $isEdit ? 'Update Field Inquiry Report' : 'Save Field Inquiry Report' }}
             </button>
         </div>
     </form>
 </div>
 
 <script>
-    const fiCategories = @json($categories);
     const fiHospitals = @json($hospitals);
+    let nextRowIdx = {{ count($rowsToRender) }};
 
-    const categoryPresets = {
-        'Hematology': [
-            { label: 'Machine', value: '75 Per Test' },
-            { label: 'Diluent', value: '' },
-            { label: 'Lyse 500ml', value: '' },
-            { label: 'Lyse 200ml', value: '' },
-            { label: 'Clinger 50ml', value: '' }
-        ],
-        'POCT': [
-            { label: 'Machine', value: 'Free' },
-            { label: 'TSH', value: '' },
-            { label: 'FT3', value: '' },
-            { label: 'FSH', value: '' },
-            { label: 'V. D3', value: '' }
-        ],
-        'Electrolyte': [
-            { label: 'Machine', value: '' },
-            { label: 'Reagent', value: '' }
-        ]
-    };
-
-    // Auto-fill hospital details when choosing an existing hospital name
     document.getElementById('fi_hospital_name')?.addEventListener('change', function () {
         const val = this.value.trim().toLowerCase();
         const found = fiHospitals.find(h => (h.hospital_name || '').trim().toLowerCase() === val);
@@ -253,108 +282,52 @@
         }
     });
 
-    let blockCounter = 0;
-
-    function buildSubRowHtml(prefix, subIdx, label = '', value = '') {
-        return `
-            <div class="price-subrow grid grid-cols-12 gap-2 items-center">
-                <input type="text" name="${prefix}[${subIdx}][label]" list="dl-price-label" value="${label}" placeholder="Item (e.g. Machine, Diluent, TSH)" class="col-span-5 px-2.5 py-1.5 border border-slate-300 rounded">
-                <input type="text" name="${prefix}[${subIdx}][value]" value="${value}" placeholder="Price / Rate (e.g. 75 Per Test, 8000/-)" class="col-span-6 px-2.5 py-1.5 border border-slate-300 rounded">
-                <button type="button" onclick="this.closest('.price-subrow').remove()" class="col-span-1 text-rose-600 font-bold text-center">&times;</button>
+    function addSubRowToRow(btn, rowIdx) {
+        const td = btn.closest('td');
+        const box = td.querySelector('.subrows-box');
+        const subIdx = box.querySelectorAll('.subrow-item').length + Math.floor(Math.random() * 1000);
+        box.insertAdjacentHTML('beforeend', `
+            <div class="subrow-item flex gap-1 items-center">
+                <input type="text" name="items[${rowIdx}][price_items][${subIdx}][label]" list="dl-price-label" placeholder="Item" class="w-1/2 px-2 py-1 border border-slate-300 rounded bg-slate-50 font-semibold text-[11px]">
+                <input type="text" name="items[${rowIdx}][price_items][${subIdx}][value]" placeholder="Price..." class="w-1/2 px-2 py-1 border border-slate-300 rounded bg-white text-[11px]">
+                <button type="button" onclick="this.closest('.subrow-item').remove()" class="text-rose-500 hover:text-rose-700 font-bold px-1">&times;</button>
             </div>
+        `);
+    }
+
+    function addExtraCategoryRow() {
+        const idx = nextRowIdx++;
+        const tbody = document.getElementById('sheetRowsBody');
+        const tr = document.createElement('tr');
+        tr.className = 'sheet-row align-top hover:bg-slate-50/60';
+        tr.innerHTML = `
+            <td class="px-2.5 py-2 border-r border-slate-200 bg-slate-50/40">
+                <input type="text" name="items[${idx}][category]" placeholder="Category Name" required class="w-full px-2 py-1.5 font-bold text-slate-900 bg-white border border-slate-300 rounded">
+            </td>
+            <td class="px-1.5 py-2 border-r border-slate-200"><input type="text" name="items[${idx}][brand]" list="dl-brand" placeholder="Brand" class="w-full px-2 py-1.5 border border-slate-300 rounded bg-white"></td>
+            <td class="px-1.5 py-2 border-r border-slate-200"><input type="text" name="items[${idx}][origin]" list="dl-origin" placeholder="Origin" class="w-full px-2 py-1.5 border border-slate-300 rounded bg-white"></td>
+            <td class="px-1.5 py-2 border-r border-slate-200"><input type="text" name="items[${idx}][model]" list="dl-model" placeholder="Model" class="w-full px-2 py-1.5 border border-slate-300 rounded bg-white"></td>
+            <td class="px-1.5 py-2 border-r border-slate-200">
+                <div class="flex gap-1">
+                    <input type="number" name="items[${idx}][quantity]" min="1" value="1" class="w-12 px-1.5 py-1.5 border border-slate-300 rounded bg-white text-center">
+                    <input type="text" name="items[${idx}][purchase_year]" placeholder="Year" class="w-16 px-1.5 py-1.5 border border-slate-300 rounded bg-white">
+                </div>
+            </td>
+            <td class="px-2 py-2 border-r border-slate-200">
+                <div class="single-price-wrap"><input type="text" name="items[${idx}][purchase_price]" placeholder="Price" class="w-full px-2 py-1.5 border border-slate-300 rounded bg-white"></div>
+                <div class="subrows-box space-y-1 mt-1"></div>
+                <button type="button" onclick="addSubRowToRow(this, ${idx})" class="mt-1 text-[10px] font-bold text-blue-600 hover:underline">+ Sub</button>
+            </td>
+            <td class="px-1.5 py-2 border-r border-slate-200">
+                <div class="space-y-1">
+                    <input type="text" name="items[${idx}][tech_name]" list="dl-tech-name" placeholder="Tech Name" class="w-full px-2 py-1 border border-slate-300 rounded bg-white text-[11px]">
+                    <input type="text" name="items[${idx}][tech_phone]" list="dl-tech-phone" placeholder="Tech Phone" class="w-full px-2 py-1 border border-slate-300 rounded bg-white text-[11px]">
+                </div>
+            </td>
+            <td class="px-1.5 py-2 border-r border-slate-200"><input type="text" name="items[${idx}][new_demand]" list="dl-new-demand" placeholder="Demand" class="w-full px-2 py-1.5 border border-rose-300 rounded bg-white text-rose-700 font-semibold"></td>
+            <td class="px-1.5 py-2 text-center"><button type="button" onclick="this.closest('tr').remove()" class="text-rose-500 hover:text-rose-700 font-bold text-base">&times;</button></td>
         `;
+        tbody.appendChild(tr);
     }
-
-    function addPriceSubRow(btn, mode, blockIdx = null) {
-        const card = btn.closest('.category-block');
-        const container = card.querySelector('.price-subrows');
-        const nextIdx = container.querySelectorAll('.price-subrow').length + Date.now() % 10000;
-        const prefix = mode === 'edit' ? 'price_items' : `items[${blockIdx}][price_items]`;
-        container.insertAdjacentHTML('beforeend', buildSubRowHtml(prefix, nextIdx));
-    }
-
-    function applyCategoryPreset(selectEl, blockIdx) {
-        const cat = selectEl.value;
-        const preset = categoryPresets[cat];
-        if (!preset) return;
-        const card = selectEl.closest('.category-block');
-        const container = card.querySelector('.price-subrows');
-        const inputs = Array.from(container.querySelectorAll('input[type="text"]'));
-        const hasValues = inputs.some(i => i.value.trim() !== '' && i.value.trim() !== 'Machine');
-        if (!hasValues) {
-            container.innerHTML = preset.map((p, idx) => buildSubRowHtml(`items[${blockIdx}][price_items]`, idx, p.label, p.value)).join('');
-        }
-    }
-
-    function addCategoryBlock() {
-        const idx = blockCounter++;
-        const container = document.getElementById('categoryBlocksContainer');
-        const optionsHtml = fiCategories.map(c => `<option value="${c}">${c}</option>`).join('');
-        const div = document.createElement('div');
-        div.className = 'category-block border border-slate-200 rounded-xl p-4 bg-slate-50/70 space-y-4 text-xs';
-        div.innerHTML = `
-            <div class="flex items-center justify-between border-b border-slate-200 pb-2">
-                <span class="font-bold text-slate-800">Machine / Category Row #${idx + 1}</span>
-                <button type="button" onclick="this.closest('.category-block').remove()" class="text-rose-600 hover:underline font-semibold">Remove Row</button>
-            </div>
-            <div class="grid grid-cols-1 md:grid-cols-6 gap-3">
-                <div>
-                    <label class="block font-semibold text-slate-700 mb-1">Category *</label>
-                    <select name="items[${idx}][category]" required onchange="applyCategoryPreset(this, ${idx})" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white">
-                        <option value="">-- Select Category --</option>
-                        ${optionsHtml}
-                    </select>
-                </div>
-                <div>
-                    <label class="block font-semibold text-slate-700 mb-1">Brand</label>
-                    <input type="text" name="items[${idx}][brand]" list="dl-brand" placeholder="Brand" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white">
-                </div>
-                <div>
-                    <label class="block font-semibold text-slate-700 mb-1">Origin</label>
-                    <input type="text" name="items[${idx}][origin]" list="dl-origin" placeholder="Origin" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white">
-                </div>
-                <div>
-                    <label class="block font-semibold text-slate-700 mb-1">Model</label>
-                    <input type="text" name="items[${idx}][model]" list="dl-model" placeholder="Model" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white">
-                </div>
-                <div>
-                    <label class="block font-semibold text-slate-700 mb-1">Qty</label>
-                    <input type="number" name="items[${idx}][quantity]" min="1" value="1" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white">
-                </div>
-                <div>
-                    <label class="block font-semibold text-slate-700 mb-1">Purchase Year</label>
-                    <input type="text" name="items[${idx}][purchase_year]" placeholder="2025" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white">
-                </div>
-            </div>
-            <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
-                <div class="md:col-span-6 bg-white border border-slate-200 rounded-xl p-3 space-y-2">
-                    <div class="flex items-center justify-between">
-                        <span class="font-bold text-slate-800">Purchase Price / Reagent Sub-Items</span>
-                        <button type="button" onclick="addPriceSubRow(this, 'create', ${idx})" class="px-2.5 py-1 bg-slate-900 text-white rounded-lg text-[11px] font-semibold">+ Add Sub-Row</button>
-                    </div>
-                    <div class="price-subrows space-y-2">
-                        ${buildSubRowHtml(`items[${idx}][price_items]`, 0, 'Machine', '')}
-                    </div>
-                </div>
-                <div class="md:col-span-2">
-                    <label class="block font-semibold text-slate-700 mb-1">Tech. Name</label>
-                    <input type="text" name="items[${idx}][tech_name]" list="dl-tech-name" placeholder="e.g. Razu" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white">
-                </div>
-                <div class="md:col-span-2">
-                    <label class="block font-semibold text-slate-700 mb-1">Tech. Number</label>
-                    <input type="text" name="items[${idx}][tech_phone]" list="dl-tech-phone" placeholder="01911113162" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white">
-                </div>
-                <div class="md:col-span-2">
-                    <label class="block font-semibold text-rose-700 mb-1">New Demand</label>
-                    <input type="text" name="items[${idx}][new_demand]" list="dl-new-demand" placeholder="Reagent & Machine" class="w-full px-3 py-2 border border-rose-300 rounded-lg bg-white">
-                </div>
-            </div>
-        `;
-        container.appendChild(div);
-    }
-
-    @if($mode === 'create')
-        addCategoryBlock();
-    @endif
 </script>
 @endsection
